@@ -1,0 +1,21 @@
+---
+// Renders inline roadmap text; project slugs become links tinted with their category.
+import { topics, projectHref } from "../lib/catalog";
+
+type Token = { type: "text" | "code" | "strong"; value: string } | { type: "project"; slug: string };
+interface Props { tokens: Token[] }
+const { tokens } = Astro.props;
+const find = (slug: string) => topics.find((t) => t.slug === slug)!;
+---
+
+{tokens.map((t) =>
+  t.type === "project" ? (
+    <a class="pchip" href={projectHref(find(t.slug))} data-c={find(t.slug).cat}><span class="dot"></span>{find(t.slug).title}</a>
+  ) : t.type === "code" ? (
+    <code>{t.value}</code>
+  ) : t.type === "strong" ? (
+    <strong>{t.value}</strong>
+  ) : (
+    <Fragment>{t.value}</Fragment>
+  ),
+)}

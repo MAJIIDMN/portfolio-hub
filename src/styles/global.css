@@ -202,6 +202,16 @@ dialog { color: inherit; }
 }
 .prose .img-placeholder code { font-size: 12.5px; }
 
+/* Project chip: a project named inline, tinted by its category. */
+.pchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px 1px 7px; margin: 1px 0; border-radius: 999px;
+  font: 560 0.92em/1.6 var(--display); text-decoration: none; white-space: nowrap;
+  background: color-mix(in srgb, var(--c) 11%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  transition: border-color 150ms ease;
+}
+.pchip .dot { width: 7px; height: 7px; }
+@media (hover: hover) and (pointer: fine) { .pchip:hover { border-color: var(--c); } }
+
 /*
   Archive: grouped, collapsed lists. Groups and rows are native <details>, so they open with
   keyboard and assistive tech out of the box. Where the browser can animate to auto height,
