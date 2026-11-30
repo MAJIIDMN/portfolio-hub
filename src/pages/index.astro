@@ -129,17 +129,19 @@ const coreCount = topics.filter((t) => t.core).length;
     <section class="index" id="index" aria-labelledby="index-title">
       <div class="toolbar">
         <div class="wrap toolbar-inner">
-          <h2 id="index-title" class="sr-only">Project index</h2>
           <label class="search">
             <span class="sr-only">Filter projects</span>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6" fill="none" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
             <input id="q" type="search" placeholder="Filter by name or stack: RAG, vLLM, DuckDB" autocomplete="off" />
           </label>
-          <div class="seg" role="group" aria-label="Level">
-            <button type="button" data-level="0" aria-pressed="true">All levels</button>
-            <button type="button" data-level="2" aria-pressed="false">Intermediate</button>
-            <button type="button" data-level="3" aria-pressed="false">Advanced</button>
-          </div>
+          <label class="select">
+            <span class="sr-only">Level</span>
+            <select id="level">
+              <option value="">Any level</option>
+              <option value="2">Intermediate</option>
+              <option value="3">Advanced</option>
+            </select>
+          </label>
           <label class="select">
             <span class="sr-only">Target role</span>
             <select id="role">
@@ -152,45 +154,74 @@ const coreCount = topics.filter((t) => t.core).length;
       </div>
 
       <div class="wrap">
-        <p class="status" id="status" aria-live="polite">
-          <span id="status-text">All 31 projects</span>
-          <button type="button" class="reset" id="reset" hidden>Clear filters</button>
-        </p>
+        <div class="arch-bar">
+          <h2 id="index-title">Archive</h2>
+          <p class="status" id="status" aria-live="polite"><span id="status-text">31 projects in 7 categories</span> <button type="button" class="reset" id="reset" hidden>Clear filters</button></p>
+          <div class="arch-controls">
+            <div class="seg" role="group" aria-label="Group projects by">
+              <button type="button" data-group-by="cat" aria-pressed="true">Category</button>
+              <button type="button" data-group-by="level" aria-pressed="false">Level</button>
+              <button type="button" data-group-by="time" aria-pressed="false">Time</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="summaries" /><span>Summaries</span></label>
+            <button type="button" class="btn small" id="toggle-all">Expand all</button>
+          </div>
+        </div>
 
-        {categories.map((c) => (
-          <section class="group" id={`cat-${c.id}`} data-group={c.id} data-c={c.id} aria-labelledby={`h-${c.id}`}>
-            <header class="group-head">
-              <h3 id={`h-${c.id}`}><span class="dot"></span>{c.name}</h3>
-              <p>{c.desc}</p>
-            </header>
-            <ul class="rows">
-              {topicsIn(c.id).map((t) => (
-                <li
-                  class="row"
-                  data-topic={t.slug}
-                  data-level={t.level}
-                  data-roles={t.roles.join(" ")}
-                  data-core={t.core ? "1" : "0"}
-                  data-cat={t.cat}
-                  data-text={[t.title, t.slug, t.what, t.why, t.oss, ...t.tags].join(" ").toLowerCase()}
-                >
-                  <div class="row-main">
-                    <h4><a href={projectHref(t)}>{t.title}</a></h4>
-                    <p class="what">{t.what}</p>
-                    <p class="tags">{t.tags.join(", ")}</p>
-                  </div>
-                  <dl class="row-meta">
-                    <div><dt>Level</dt><dd>{levelName(t.level)}</dd></div>
-                    <div><dt>Time</dt><dd>{t.weeks} wk</dd></div>
-                    <div><dt>Role</dt><dd>{t.roles.join(", ")}</dd></div>
-                    {t.core && <div class="pick"><dt class="sr-only">Roadmap</dt><dd>Roadmap pick</dd></div>}
-                  </dl>
-                  <div class="row-act"><PlanToggle slug={t.slug} title={t.title} /></div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <div class="arch" id="arch">
+          {categories.map((c) => (
+            <details class="arch-group" id={`cat-${c.id}`} data-group={c.id} data-c={c.id}>
+              <summary class="arch-ghead">
+                <span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <h3><span class="dot"></span>{c.name}</h3>
+                <span class="count" data-count>{topicsIn(c.id).length} projects</span>
+                <p class="gdesc">{c.desc}</p>
+              </summary>
+              <ul class="arch-rows">
+                {topicsIn(c.id).map((t) => (
+                  <li
+                    data-topic={t.slug}
+                    data-level={t.level}
+                    data-roles={t.roles.join(" ")}
+                    data-core={t.core ? "1" : "0"}
+                    data-cat={t.cat}
+                    data-weeks={t.weeks}
+                    data-text={[t.title, t.slug, t.what, t.why, t.oss, ...t.tags].join(" ").toLowerCase()}
+                  >
+                    <details class="arch-row" data-c={t.cat}>
+                      <summary class="arch-rhead">
+                        <span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                        <span class="arch-title"><span class="dot"></span>{t.title}</span>
+                        <span class="arch-cols">
+                          <span class="col-cat">{categories.find((x) => x.id === t.cat)!.name}</span>
+                          <span>{levelName(t.level)}</span>
+                          <span>{t.weeks} wk</span>
+                          <span>{t.roles.join(", ")}</span>
+                          <span class="plan-mark" data-plan-mark={t.slug} hidden>In plan</span>
+                        </span>
+                        <p class="arch-sub">{t.what}</p>
+                      </summary>
+                      <div class="arch-body">
+                        <p class="b-what">{t.what}</p>
+                        <dl class="b-facts">
+                          <div><dt>Why it stands out</dt><dd>{t.why}</dd></div>
+                          <div><dt>Open-source angle</dt><dd>{t.oss}</dd></div>
+                          <div><dt>Stack</dt><dd>{t.tags.join(", ")}</dd></div>
+                          {t.core && <div><dt>Roadmap</dt><dd>Core pick in the 6-month plan</dd></div>}
+                        </dl>
+                        <div class="b-actions">
+                          <a class="btn primary small" href={projectHref(t)}>Read the build guide</a>
+                          <a class="btn small" href={`${projectHref(t)}readme/`}>Draft README</a>
+                          <PlanToggle slug={t.slug} title={t.title} />
+                        </div>
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
 
         <div class="empty" id="empty" hidden>
           <p>No project matches these filters.</p>
@@ -304,7 +335,7 @@ const coreCount = topics.filter((t) => t.core).length;
   }
   .select select { padding: 0 32px 0 14px; width: auto; }
   .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--sunk); border-radius: 999px; }
-  .seg button { border: 0; background: transparent; padding: 0 12px; height: 32px; border-radius: 999px; font-size: 14px; font-weight: 520; color: var(--muted); cursor: pointer; }
+  .seg button { border: 0; background: transparent; padding: 0 12px; height: 30px; border-radius: 999px; font-size: 14px; font-weight: 520; color: var(--muted); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(15 27 45 / 0.12); }
   .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 520; cursor: pointer; padding: 0 4px; }
   .switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); position: relative; margin: 0; cursor: pointer; transition: background-color 160ms ease; }
@@ -313,43 +344,22 @@ const coreCount = topics.filter((t) => t.core).length;
   .switch input:checked::after { transform: translateX(14px); }
   @media (max-width: 720px) { .toolbar { position: static; } }
 
-  /* Index */
-  .status { display: flex; align-items: baseline; gap: 14px; margin: 22px 0 4px; font-size: 14px; color: var(--muted); }
-  .reset { border: 0; background: none; padding: 0; font-size: 14px; font-weight: 560; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .group { padding-top: 36px; }
-  .group[hidden] { display: none; }
-  .group-head { display: grid; gap: 6px 32px; margin-bottom: 8px; }
-  @media (min-width: 900px) { .group-head { grid-template-columns: 300px 1fr; align-items: baseline; } }
-  .group-head h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.025em; }
-  .group-head .dot { width: 12px; height: 12px; }
-  .group-head p { margin: 0; max-width: 60ch; font: 16px/1.55 var(--serif); color: var(--muted); }
-  .rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--c); }
-  .row {
-    display: grid; gap: 10px 24px; padding: 18px 0; border-bottom: 1px solid var(--line); position: relative;
-    grid-template-columns: 1fr auto;
-  }
-  @media (min-width: 900px) { .row { grid-template-columns: 300px 1fr auto; align-items: start; } }
-  .row[hidden] { display: none; }
-  .row-main { display: contents; }
-  .row h4 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; grid-column: 1 / -1; }
-  @media (min-width: 900px) { .row h4 { grid-column: 1; } }
-  .row h4 a { text-decoration: none; }
-  .row h4 a::after { content: ""; position: absolute; inset: 0; }
-  @media (hover: hover) and (pointer: fine) {
-    .row:hover h4 a { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; }
-  }
-  .row .what { margin: 0; font: 16px/1.5 var(--serif); grid-column: 1 / -1; max-width: 62ch; }
-  @media (min-width: 900px) { .row .what { grid-column: 2; grid-row: 1; } }
-  .row .tags { margin: 0; font-size: 13.5px; color: var(--faint); grid-column: 1 / -1; }
-  @media (min-width: 900px) { .row .tags { grid-column: 2; grid-row: 2; } }
-  .row-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13.5px; grid-column: 1; align-self: center; }
-  @media (min-width: 900px) { .row-meta { grid-column: 1; grid-row: 2; align-self: start; } }
-  .row-meta div { display: flex; gap: 5px; }
-  .row-meta dt { color: var(--faint); }
-  .row-meta dd { margin: 0; font-weight: 560; }
-  .row-meta .pick dd { color: var(--c); font-weight: 650; }
-  .row-act { position: relative; z-index: 1; grid-column: 2; align-self: center; }
-  @media (min-width: 900px) { .row-act { grid-column: 3; grid-row: 1 / span 2; align-self: start; } }
+  /* Archive */
+  .arch-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding: 40px 0 16px; }
+  .arch-bar h2 { margin: 0; font-size: clamp(30px, 4vw, 44px); font-weight: 740; letter-spacing: -0.032em; line-height: 1; }
+  .status { margin: 0 auto 4px 0; font-size: 14px; color: var(--muted); }
+  .arch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .reset { border: 0; background: none; padding: 0; margin-left: 10px; font-size: 14px; font-weight: 560; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .arch li[hidden], .arch-group[hidden] { display: none; }
+  .arch:not(.with-summaries) .arch-sub { display: none; }
+  .arch:not(.by-other) .col-cat { display: none; }
+  .arch-row[open] .arch-sub { display: none; }
+  .b-what { margin: 0; max-width: 62ch; font: 18px/1.55 var(--serif); }
+  .b-facts { margin: 0; display: grid; gap: 12px 32px; max-width: 900px; }
+  @media (min-width: 760px) { .b-facts { grid-template-columns: 1fr 1fr; } }
+  .b-facts dt { font-size: 13px; font-weight: 600; color: var(--faint); margin-bottom: 2px; }
+  .b-facts dd { margin: 0; font: 15.5px/1.5 var(--serif); color: var(--muted); }
+  .b-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .empty { padding: 56px 0; text-align: center; color: var(--muted); }
   .empty p { margin: 0 0 12px; font: 18px var(--serif); }
 </style>
@@ -438,54 +448,131 @@ const coreCount = topics.filter((t) => t.core).length;
     syncFocusToggle();
   });
 
-  /* ---------- Filters (index + map) ---------- */
+  /* ---------- Archive: grouping, filters, open state ---------- */
   const q = document.getElementById("q") as HTMLInputElement;
+  const levelSel = document.getElementById("level") as HTMLSelectElement;
   const role = document.getElementById("role") as HTMLSelectElement;
   const core = document.getElementById("core") as HTMLInputElement;
-  const levelButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-level]")];
+  const summaries = document.getElementById("summaries") as HTMLInputElement;
+  const toggleAll = document.getElementById("toggle-all") as HTMLButtonElement;
+  const groupButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-group-by]")];
   const catButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-cat-filter]")];
-  const rows = [...document.querySelectorAll<HTMLElement>("[data-topic]")];
-  const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
+  const arch = document.getElementById("arch")!;
+  const items = [...arch.querySelectorAll<HTMLLIElement>("li[data-topic]")];
+  const categoryGroups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
   const statusText = document.getElementById("status-text")!;
   const empty = document.getElementById("empty")!;
   const resets = [document.getElementById("reset")!, document.getElementById("reset2")!];
-  let level = "0";
   let cat = "";
+  let groupBy = "cat";
+  let extraGroups: HTMLDetailsElement[] = [];
+
+  const PREF = "portfolio-hub:archive";
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF) ?? "{}");
+    if (p.summaries) summaries.checked = true;
+    if (p.groupBy === "level" || p.groupBy === "time") groupBy = p.groupBy;
+  } catch {}
+  const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ summaries: summaries.checked, groupBy })); } catch {} };
+
+  const chevron = categoryGroups[0].querySelector(".chev")!.outerHTML;
+  const upper = (w: string) => Number(w.split(/[–-]/).pop());
+  const OTHER: Record<string, { id: string; name: string; desc: string; test: (li: HTMLLIElement) => boolean }[]> = {
+    level: [
+      { id: "lvl-2", name: "Intermediate", desc: "Solid first or second portfolio projects. Most take three to four weeks.", test: (li) => li.dataset.level === "2" },
+      { id: "lvl-3", name: "Advanced", desc: "Deeper systems or research work. Plan for four to five weeks and more compute.", test: (li) => li.dataset.level === "3" },
+    ],
+    time: [
+      { id: "t-short", name: "Up to 3 weeks", desc: "Fits between bigger projects or as a first build.", test: (li) => upper(li.dataset.weeks!) <= 3 },
+      { id: "t-month", name: "About a month", desc: "Three to four weeks of focused work.", test: (li) => upper(li.dataset.weeks!) === 4 },
+      { id: "t-long", name: "Five weeks", desc: "The longest builds; give them a month of their own.", test: (li) => upper(li.dataset.weeks!) >= 5 },
+    ],
+  };
+
+  function regroup(mode: string) {
+    groupBy = mode;
+    for (const b of groupButtons) b.setAttribute("aria-pressed", String(b.dataset.groupBy === mode));
+    extraGroups.forEach((g) => g.remove());
+    extraGroups = [];
+    if (mode === "cat") {
+      for (const li of items) arch.querySelector(`.arch-group[data-group="${li.dataset.cat}"] .arch-rows`)!.append(li);
+      categoryGroups.forEach((g) => (g.hidden = false));
+      arch.classList.remove("by-other");
+    } else {
+      categoryGroups.forEach((g) => (g.hidden = true));
+      arch.classList.add("by-other");
+      for (const def of OTHER[mode]) {
+        const g = document.createElement("details");
+        g.className = "arch-group";
+        g.dataset.group = def.id;
+        g.innerHTML = `<summary class="arch-ghead">${chevron}<h3>${def.name}</h3><span class="count" data-count></span><p class="gdesc">${def.desc}</p></summary><ul class="arch-rows"></ul>`;
+        const ul = g.querySelector("ul")!;
+        for (const li of items) if (def.test(li)) ul.append(li);
+        arch.append(g);
+        extraGroups.push(g);
+      }
+    }
+    savePrefs();
+    apply();
+  }
+
+  const groups = () => (groupBy === "cat" ? categoryGroups : extraGroups);
 
   function apply() {
     const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = new Set<string>();
-    for (const r of rows) {
-      const d = r.dataset;
+    for (const li of items) {
+      const d = li.dataset;
       const ok =
         (!cat || d.cat === cat) &&
-        (level === "0" || d.level === level) &&
+        (!levelSel.value || d.level === levelSel.value) &&
         (!role.value || d.roles!.split(" ").includes(role.value)) &&
         (!core.checked || d.core === "1") &&
         terms.every((t) => d.text!.includes(t));
-      r.hidden = !ok;
+      li.hidden = !ok;
       if (ok) visible.add(d.topic!);
     }
-    for (const g of groups) g.hidden = !g.querySelector(".row:not([hidden])");
+    const filtered = terms.length > 0 || !!levelSel.value || !!role.value || core.checked || !!cat;
+    for (const g of groups()) {
+      const n = g.querySelectorAll("li[data-topic]:not([hidden])").length;
+      g.hidden = n === 0;
+      g.querySelector("[data-count]")!.textContent = `${n} project${n === 1 ? "" : "s"}`;
+      // A filter opens every group that still has matches, so results are never hidden behind a click.
+      if (filtered) g.open = n > 0;
+    }
     for (const n of nodes) n.classList.toggle("is-out", !visible.has(n.dataset.slug!));
     map.classList.toggle("has-cat", !!cat);
     for (const a of arcs) if (!focused) a.classList.toggle("is-on", a.dataset.arc === cat);
-    const filtered = terms.length > 0 || level !== "0" || !!role.value || core.checked || !!cat;
-    statusText.textContent = filtered ? `${visible.size} of ${rows.length} projects match` : `All ${rows.length} projects`;
+    const shownGroups = groups().filter((g) => !g.hidden).length;
+    statusText.textContent = filtered
+      ? `${visible.size} of ${items.length} projects match`
+      : `${items.length} projects in ${shownGroups} groups`;
     empty.hidden = visible.size > 0;
     resets[0].hidden = !filtered;
+    syncToggleAll();
   }
 
+  function syncToggleAll() {
+    const shown = groups().filter((g) => !g.hidden);
+    toggleAll.textContent = shown.length && shown.every((g) => g.open) ? "Collapse all" : "Expand all";
+  }
+  arch.addEventListener("toggle", syncToggleAll, true);
+  toggleAll.addEventListener("click", () => {
+    const shown = groups().filter((g) => !g.hidden);
+    const open = !shown.every((g) => g.open);
+    shown.forEach((g) => (g.open = open));
+    if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
+    syncToggleAll();
+  });
+
+  summaries.addEventListener("change", () => { arch.classList.toggle("with-summaries", summaries.checked); savePrefs(); });
+  arch.classList.toggle("with-summaries", summaries.checked);
+  for (const b of groupButtons) b.addEventListener("click", () => regroup(b.dataset.groupBy!));
+
   q.addEventListener("input", apply);
+  levelSel.addEventListener("change", apply);
   role.addEventListener("change", apply);
   core.addEventListener("change", apply);
-  for (const b of levelButtons) {
-    b.addEventListener("click", () => {
-      level = b.dataset.level!;
-      for (const o of levelButtons) o.setAttribute("aria-pressed", String(o === b));
-      apply();
-    });
-  }
   for (const b of catButtons) {
     b.addEventListener("click", () => {
       cat = cat === b.dataset.catFilter ? "" : b.dataset.catFilter!;
@@ -497,12 +584,29 @@ const coreCount = topics.filter((t) => t.core).length;
   }
   for (const r of resets) {
     r.addEventListener("click", () => {
-      q.value = ""; role.value = ""; core.checked = false; level = "0"; cat = "";
-      for (const o of levelButtons) o.setAttribute("aria-pressed", String(o.dataset.level === "0"));
+      q.value = ""; levelSel.value = ""; role.value = ""; core.checked = false; cat = "";
       for (const o of catButtons) o.setAttribute("aria-pressed", "false");
+      groups().forEach((g) => (g.open = false));
       apply();
       q.focus();
     });
   }
-  apply();
+
+  // "In plan" marks on collapsed rows.
+  plan.subscribe((list) => {
+    for (const m of arch.querySelectorAll<HTMLElement>("[data-plan-mark]")) m.hidden = !list.includes(m.dataset.planMark!);
+  });
+
+  // A link to #cat-<id> (from search) opens that category.
+  function openFromHash() {
+    const id = location.hash.match(/^#cat-(.+)$/)?.[1];
+    if (!id) return;
+    if (groupBy !== "cat") regroup("cat");
+    const g = arch.querySelector<HTMLDetailsElement>(`.arch-group[data-group="${CSS.escape(id)}"]`);
+    if (g) { g.open = true; g.scrollIntoView({ block: "start" }); }
+  }
+  addEventListener("hashchange", openFromHash);
+
+  regroup(groupBy);
+  openFromHash();
 </script>

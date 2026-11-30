@@ -201,3 +201,49 @@ dialog { color: inherit; }
   color: var(--muted); font: 400 14px/1.4 var(--display); background: var(--surface);
 }
 .prose .img-placeholder code { font-size: 12.5px; }
+
+/*
+  Archive: grouped, collapsed lists. Groups and rows are native <details>, so they open with
+  keyboard and assistive tech out of the box. Where the browser can animate to auto height,
+  opening slides; elsewhere it opens instantly.
+*/
+:root { interpolate-size: allow-keywords; }
+.arch { border-top: 2px solid var(--ink); }
+.arch-group { border-bottom: 1px solid var(--line); }
+.arch-group > summary, .arch-row > summary { list-style: none; cursor: pointer; }
+.arch-group > summary::-webkit-details-marker, .arch-row > summary::-webkit-details-marker { display: none; }
+.arch-group::details-content, .arch-row::details-content {
+  block-size: 0; overflow: hidden;
+  transition: block-size 280ms var(--ease-out), content-visibility 280ms allow-discrete;
+}
+.arch-group[open]::details-content, .arch-row[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .arch-group::details-content, .arch-row::details-content { transition: none; }
+}
+.arch-ghead {
+  display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 4px 12px; padding: 18px 4px;
+}
+.arch-ghead h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: clamp(20px, 2.6vw, 26px); font-weight: 700; letter-spacing: -0.025em; }
+.arch-ghead .count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arch-ghead .gdesc { grid-column: 2 / -1; margin: 0; max-width: 64ch; font: 15.5px/1.5 var(--serif); color: var(--muted); }
+.chev { width: 22px; height: 22px; display: grid; place-items: center; color: var(--faint); transition: transform 220ms var(--ease-out); }
+.chev svg { width: 14px; height: 14px; }
+details[open] > summary .chev { transform: rotate(90deg); }
+@media (hover: hover) and (pointer: fine) { .arch-ghead:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: var(--c, var(--ink)); } }
+.arch-rows { list-style: none; margin: 0 0 18px; padding: 0; }
+.arch-row { border-top: 1px solid var(--line); }
+.arch-rhead {
+  display: grid; align-items: baseline; gap: 2px 18px; padding: 12px 4px 12px 34px; position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.arch-rhead:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.arch-rhead .chev { position: absolute; left: 4px; top: 12px; }
+.arch-title { font-size: 17px; font-weight: 620; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; min-width: 0; }
+.arch-sub { grid-column: 1 / -1; margin: 0; font: 15px/1.45 var(--serif); color: var(--muted); }
+.arch-cols { display: flex; gap: 18px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arch-cols .in-plan { color: var(--ink); font-weight: 650; }
+.arch-body { padding: 4px 4px 22px 34px; display: grid; gap: 14px; }
+@media (max-width: 640px) {
+  .arch-rhead { grid-template-columns: 1fr; }
+  .arch-cols { flex-wrap: wrap; gap: 4px 12px; }
+}

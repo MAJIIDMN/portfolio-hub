@@ -1,15 +1,42 @@
 ---
+import { getEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import { TEMPLATES } from "../../lib/catalog";
 import { templateSlug } from "../../lib/routes.mjs";
 
+// The outline of a template: its "## " sections, or for a skeleton written as a numbered
+// list (the case study), the bold label of each item.
+function outline(body: string) {
+  const h2 = [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim().replace(/^\d+\.\s*/, ""));
+  // The repo template opens with a folder tree before its one section.
+  if (/^```\n[\w-]+\/\n├/m.test(body)) h2.unshift("Folder layout");
+  if (h2.length > 1) return h2;
+  const steps = [...body.matchAll(/^\d+\. \*\*(.+?)\*\*/gm)].map((m) => m[1].replace(/[:.]$/, "").replace(/\s*\(.*\)$/, ""));
+  return steps.length ? steps : h2;
+}
+
 // Grouped by when you reach for them in a project, which is the order the checklist follows.
 const phases = [
-  { name: "Before you code", files: ["PRD_TEMPLATE.md", "REPO_STRUCTURE.md", "ADR_TEMPLATE.md"] },
-  { name: "While you build", files: ["EXPERIMENT_LOG.md", "EVAL_REPORT.md", "PROJECT_CHECKLIST.md"] },
-  { name: "When you release", files: ["MODEL_CARD.md", "DATASET_CARD.md", "OPEN_SOURCE_PLAYBOOK.md"] },
-  { name: "After it ships", files: ["CASE_STUDY.md", "CV_BULLETS.md"] },
-].map((p) => ({ ...p, items: p.files.map((f) => TEMPLATES.find((t) => t.file === f)!) }));
+  { id: "before", name: "Before you code", desc: "Pin down the problem, the repo and the big decisions.", files: ["PRD_TEMPLATE.md", "REPO_STRUCTURE.md", "ADR_TEMPLATE.md"] },
+  { id: "build", name: "While you build", desc: "Keep a record as you experiment, and check it against the definition of done.", files: ["EXPERIMENT_LOG.md", "EVAL_REPORT.md", "PROJECT_CHECKLIST.md"] },
+  { id: "release", name: "When you release", desc: "Document what you publish so other people can use it.", files: ["MODEL_CARD.md", "DATASET_CARD.md", "OPEN_SOURCE_PLAYBOOK.md"] },
+  { id: "after", name: "After it ships", desc: "Turn the project into a story for readers and recruiters.", files: ["CASE_STUDY.md", "CV_BULLETS.md"] },
+];
+
+const groups = await Promise.all(
+  phases.map(async (p) => ({
+    ...p,
+    items: await Promise.all(
+      p.files.map(async (file) => {
+        const t = TEMPLATES.find((x) => x.file === file)!;
+        const entry = await getEntry("docs", `_templates/${file}`);
+        if (!entry?.body) throw new Error(`Missing _templates/${file}`);
+        return { ...t, href: `/templates/${templateSlug(file)}/`, sections: outline(entry.body) };
+      }),
+    ),
+  })),
+);
+const chevron = `<svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
 ---
 
 <Base
@@ -19,36 +46,76 @@ const phases = [
 >
   <main id="content" tabindex="-1" class="wrap page">
     <h1>Templates for every stage of a project</h1>
-    <p class="lede">Copy them into a project repo and fill them in as you go. The checklist is the definition of done.</p>
-    <ol class="phases">
-      {phases.map((p) => (
-        <li>
-          <h2>{p.name}</h2>
-          <ul>
-            {p.items.map((t) => (
+    <p class="lede">Copy them into a project repo and fill them in as you go. Open a row to see what a template asks for before you read it in full.</p>
+
+    <div class="bar">
+      <p class="status">{TEMPLATES.length} templates in {groups.length} stages</p>
+      <button type="button" class="btn small" id="toggle-all">Expand all</button>
+    </div>
+
+    <div class="arch" id="arch">
+      {groups.map((g, gi) => (
+        <details class="arch-group" open={gi === 0}>
+          <summary class="arch-ghead">
+            <span class="chev" aria-hidden="true" set:html={chevron} />
+            <h3><span class="step">{gi + 1}</span>{g.name}</h3>
+            <span class="count">{g.items.length} templates</span>
+            <p class="gdesc">{g.desc}</p>
+          </summary>
+          <ul class="arch-rows">
+            {g.items.map((t) => (
               <li>
-                <a href={`/templates/${templateSlug(t.file)}/`}>{t.name}</a>
-                <p>{t.desc}</p>
+                <details class="arch-row">
+                  <summary class="arch-rhead">
+                    <span class="chev" aria-hidden="true" set:html={chevron} />
+                    <span class="arch-title">{t.name}</span>
+                    <span class="arch-cols"><span>{t.sections.length} {t.sections.length === 1 ? "section" : "sections"}</span><span class="file">{t.file}</span></span>
+                    <p class="arch-sub">{t.desc}</p>
+                  </summary>
+                  <div class="arch-body">
+                    <ol class="outline">
+                      {t.sections.map((s) => <li>{s}</li>)}
+                    </ol>
+                    <div><a class="btn primary small" href={t.href}>Open {t.name}</a></div>
+                  </div>
+                </details>
               </li>
             ))}
           </ul>
-        </li>
+        </details>
       ))}
-    </ol>
+    </div>
   </main>
 </Base>
 
 <style>
   .page { padding-block: 48px 80px; }
   h1 { margin: 0; max-width: 15ch; font-size: clamp(38px, 6vw, 64px); font-weight: 760; line-height: 1; letter-spacing: -0.032em; font-variation-settings: "opsz" 96; }
-  .lede { margin: 18px 0 40px; max-width: 36em; font: 20px/1.55 var(--serif); color: var(--muted); }
-  .phases { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: phase; }
-  @media (min-width: 900px) { .phases { grid-template-columns: repeat(4, 1fr); gap: 0 28px; } }
-  .phases > li { counter-increment: phase; padding: 18px 0 28px; border-top: 2px solid var(--ink); }
-  .phases h2 { margin: 0 0 14px; font-size: 18px; font-weight: 680; letter-spacing: -0.01em; }
-  .phases h2::before { content: counter(phase) "  "; color: var(--faint); font-variant-numeric: tabular-nums; }
-  .phases ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-  .phases a { font-size: 19px; font-weight: 640; letter-spacing: -0.015em; text-decoration: none; }
-  .phases a:hover { text-decoration: underline; }
-  .phases p { margin: 4px 0 0; font: 15.5px/1.5 var(--serif); color: var(--muted); }
+  .lede { margin: 18px 0 32px; max-width: 36em; font: 20px/1.55 var(--serif); color: var(--muted); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .status { margin: 0; font-size: 14px; color: var(--muted); }
+  .step { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-strong); font-size: 14px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .arch-sub { display: block; }
+  .arch-row[open] .arch-sub { display: block; }
+  .file { font-size: 13px; color: var(--faint); }
+  @media (max-width: 640px) { .file { display: none; } }
+  .outline { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 2px 28px; max-width: 760px; }
+  @media (min-width: 700px) { .outline { grid-template-columns: 1fr 1fr; } }
+  .outline li { counter-increment: s; display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font: 15.5px/1.45 var(--serif); }
+  .outline li::before { content: counter(s); min-width: 1.4em; font: 600 13px/1.9 var(--display); color: var(--faint); font-variant-numeric: tabular-nums; }
 </style>
+
+<script>
+  const arch = document.getElementById("arch")!;
+  const groups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
+  const btn = document.getElementById("toggle-all") as HTMLButtonElement;
+  const sync = () => { btn.textContent = groups.every((g) => g.open) ? "Collapse all" : "Expand all"; };
+  arch.addEventListener("toggle", sync, true);
+  btn.addEventListener("click", () => {
+    const open = !groups.every((g) => g.open);
+    groups.forEach((g) => (g.open = open));
+    if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
+    sync();
+  });
+  sync();
+</script>
