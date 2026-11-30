@@ -1,0 +1,641 @@
+{
+  "categories": [
+    {
+      "id": "rag",
+      "name": "Next-generation RAG",
+      "desc": "Basic RAG is now table stakes. These topics show you can handle hard documents, measure hallucination, and choose a retrieval architecture based on data."
+    },
+    {
+      "id": "agents",
+      "name": "Agents & MCP",
+      "desc": "The fastest-growing category in job posts. The focus is tool design, orchestration, safe execution, and proof that the agent actually completes tasks."
+    },
+    {
+      "id": "evals-llmops",
+      "name": "Evals & LLMOps",
+      "desc": "The differentiating skill most often named: measuring LLM system quality, catching regressions, monitoring production, and securing applications."
+    },
+    {
+      "id": "finetuning-slm",
+      "name": "Fine-tuning & small models",
+      "desc": "Building small models that are cheap and fast for a specific task, from RL fine-tuning to on-device inference."
+    },
+    {
+      "id": "multimodal-voice",
+      "name": "Multimodal & voice",
+      "desc": "Beyond text: real-time voice, long videos, and scanned documents. The easiest projects to demo."
+    },
+    {
+      "id": "data-science-ml",
+      "name": "Data Science & classic ML",
+      "desc": "The foundations still used most in industry: forecasting, causal inference, recommendations, MLOps and fraud."
+    },
+    {
+      "id": "mlops",
+      "name": "AI/MLOps & infrastructure",
+      "desc": "Running AI systems reliably, quickly and cost-effectively: serving, deployment platforms, real-time features, distributed training and vector-index operations."
+    }
+  ],
+  "topics": [
+    {
+      "cat": "rag",
+      "slug": "visual-document-rag",
+      "title": "Visual Document RAG",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "4–5",
+      "what": "Question answering over PDFs full of tables, charts and scans by embedding pages as images (ColPali/ColQwen), compared against a plain OCR pipeline.",
+      "why": "Real enterprise documents are rarely clean text, and this visual retrieval technique is still rare in portfolios.",
+      "oss": "Release the eval set; contribute to colpali-engine or the Qdrant client.",
+      "tags": [
+        "ColQwen",
+        "Qdrant",
+        "VLM",
+        "ViDoRe"
+      ]
+    },
+    {
+      "cat": "rag",
+      "slug": "grounded-rag-abstention",
+      "title": "Grounded RAG with abstention",
+      "level": 2,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "core": true,
+      "what": "A document assistant that cites a source for every claim and dares to say “the documents don't answer this” when the evidence is missing.",
+      "why": "Knowing when not to answer is the hardest part of production RAG. A great anchor project that the eval harness can test later.",
+      "oss": "Publish the answerable/unanswerable eval set; contribute metrics to Ragas or DeepEval.",
+      "tags": [
+        "hybrid search",
+        "reranker",
+        "Ragas",
+        "Pydantic"
+      ]
+    },
+    {
+      "cat": "rag",
+      "slug": "graphrag-hybrid-search",
+      "title": "GraphRAG + hybrid search",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "4–5",
+      "what": "Build a knowledge graph from documents automatically, then measure when the graph beats plain RAG on multi-hop and global questions, and at what cost.",
+      "why": "GraphRAG is often claimed to be better without evidence. An honest trade-off analysis is far more convincing.",
+      "oss": "Release the extracted graph and questions; compare with microsoft/graphrag and LightRAG.",
+      "tags": [
+        "Neo4j",
+        "entity extraction",
+        "Leiden",
+        "HotpotQA"
+      ]
+    },
+    {
+      "cat": "rag",
+      "slug": "multilingual-rag-benchmark",
+      "title": "Multilingual RAG benchmark",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "DS"
+      ],
+      "weeks": "3–4",
+      "what": "Compare embedding models, rerankers and BM25 for retrieval across several languages, including informal, code-mixed and typo-ridden queries. The dataset is released on Hugging Face.",
+      "why": "Nearly every benchmark is English-centric, while products ship to global users who need evidence about which models work for their languages.",
+      "oss": "Designed to be released: dataset + leaderboard, with a guide for adding languages.",
+      "tags": [
+        "sentence-transformers",
+        "MTEB",
+        "MIRACL",
+        "HF Hub"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "mcp-server-open-data",
+      "title": "MCP server for open data",
+      "level": 2,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "2–3",
+      "core": true,
+      "what": "An open-source MCP server giving Claude, Cursor or any agent access to real open data such as World Bank, Eurostat and data.gov. Published to PyPI.",
+      "why": "MCP is becoming the standard for agent tool integration. A small project that other people can use gives you real adoption signals.",
+      "oss": "Provider plugin template; registry listings; PyPI release.",
+      "tags": [
+        "MCP SDK",
+        "FastMCP",
+        "httpx",
+        "PyPI"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "data-analyst-agent",
+      "title": "Data analyst agent",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "DS"
+      ],
+      "weeks": "3–4",
+      "core": true,
+      "what": "Natural-language business questions become SQL, run read-only in a sandbox, self-corrected on errors, then returned as charts and insight.",
+      "why": "Bridges a DS's analytics skills with agent orchestration, and evaluation is objective because query results can be checked.",
+      "oss": "Release the question/answer eval set; reusable sandbox runner package.",
+      "tags": [
+        "LangGraph",
+        "DuckDB",
+        "sqlglot",
+        "sandbox"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "persistent-memory-agent",
+      "title": "Agent with persistent memory",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "4",
+      "what": "An agent that remembers user preferences, past-session summaries and lessons from its own failures across sessions. Memory is visible and editable by the user.",
+      "why": "Memory is one of the biggest open problems for agents, and this project touches system design, not just prompting.",
+      "oss": "Publish multi-session scenarios as a benchmark; adapters for Mem0/Letta.",
+      "tags": [
+        "pgvector",
+        "memory extraction",
+        "LongMemEval"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "browser-automation-agent",
+      "title": "Browser / computer-use agent",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "4",
+      "what": "An agent operating a browser for multi-step web tasks, with error recovery, human confirmation for sensitive actions, and prompt-injection tests.",
+      "why": "A frontier of agentic AI. Its reliability and security problems are real and make great interview material.",
+      "oss": "Self-hostable task suite; contribute failure repros to browser-use or WebArena.",
+      "tags": [
+        "Playwright",
+        "WebArena",
+        "browser-use"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "multi-agent-research-team",
+      "title": "Multi-agent research team",
+      "level": 2,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3",
+      "what": "A planner, parallel researchers, a critic and a writer collaborate on a cited research report, then are compared against a single agent.",
+      "why": "The “deep research” pattern is hot. The added value is evidence on whether multi-agent is worth its cost.",
+      "oss": "Release question set, rubric and traces; compare with open deep-research projects.",
+      "tags": [
+        "LangGraph",
+        "Tavily/Exa",
+        "Langfuse"
+      ]
+    },
+    {
+      "cat": "evals-llmops",
+      "slug": "eval-harness-ci-gate",
+      "title": "Eval harness + CI gate",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "MLE"
+      ],
+      "weeks": "2–3",
+      "core": true,
+      "what": "Every pull request that changes a prompt, model or retrieval step is evaluated automatically on GitHub Actions. The PR fails if quality drops significantly.",
+      "why": "Evaluation is the number-one differentiator in AI Engineer job posts, applying software-engineering discipline to LLM apps.",
+      "oss": "Ship it as a reusable GitHub Action; contribute to promptfoo/DeepEval/Inspect.",
+      "tags": [
+        "GitHub Actions",
+        "LLM judge",
+        "bootstrap",
+        "promptfoo"
+      ]
+    },
+    {
+      "cat": "evals-llmops",
+      "slug": "calibrated-llm-judge",
+      "title": "Calibrated LLM-as-judge",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "DS"
+      ],
+      "weeks": "2–3",
+      "what": "Measure how closely an LLM grader agrees with human labels, find its biases (position, answer length), then tune the judge.",
+      "why": "Almost every team uses an LLM judge, but few validate it. This highlights the statistical strengths of a DS.",
+      "oss": "Release the human-labeled dataset and the calibration tool as a package.",
+      "tags": [
+        "Cohen's kappa",
+        "Krippendorff",
+        "DSPy"
+      ]
+    },
+    {
+      "cat": "evals-llmops",
+      "slug": "llm-observability-dashboard",
+      "title": "LLM observability dashboard",
+      "level": 2,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "2–3",
+      "what": "Tracing, latency and cost metrics, online eval on sampled traffic, new-topic detection and alerts, tested with simulated incidents and a postmortem.",
+      "why": "“How do you monitor a model in production?” is a must-answer MLE/AIE interview question.",
+      "oss": "Importable Grafana dashboards + a Docker Compose starter kit.",
+      "tags": [
+        "Langfuse",
+        "OpenTelemetry",
+        "Grafana",
+        "Evidently"
+      ]
+    },
+    {
+      "cat": "evals-llmops",
+      "slug": "red-teaming-guardrails",
+      "title": "Red-teaming & guardrails",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "what": "Attack your own LLM app with prompt injection, jailbreaks and exfiltration, then build layered guardrails and measure the trade-off with over-blocking.",
+      "why": "Agent security is a top concern for companies, and projects like this are rare in junior portfolios.",
+      "oss": "New probes for garak/PyRIT; responsible disclosure for issues you find.",
+      "tags": [
+        "OWASP LLM",
+        "garak",
+        "Llama Guard",
+        "Presidio"
+      ]
+    },
+    {
+      "cat": "finetuning-slm",
+      "slug": "grpo-verifiable-rewards",
+      "title": "GRPO with verifiable rewards",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4–5",
+      "what": "Train a small model with reinforcement learning (GRPO) using automatically checked rewards, such as math answers or SQL execution results.",
+      "why": "This is the technique behind modern reasoning models, and it can be done with a single GPU.",
+      "oss": "Release the reward functions and a reproducible recipe; model on the HF Hub.",
+      "tags": [
+        "TRL",
+        "Unsloth",
+        "LoRA",
+        "vLLM"
+      ]
+    },
+    {
+      "cat": "finetuning-slm",
+      "slug": "reasoning-distillation",
+      "title": "Reasoning distillation",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "3–4",
+      "what": "A large model generates reasoning traces filtered by a verifier, which train a small model. The result is quality retained vs cost saved.",
+      "why": "Distillation is how companies actually cut LLM cost in production.",
+      "oss": "Use an open-weight teacher so the dataset and student can be released.",
+      "tags": [
+        "rejection sampling",
+        "SFT",
+        "Pareto"
+      ]
+    },
+    {
+      "cat": "finetuning-slm",
+      "slug": "domain-slm-lora",
+      "title": "Domain-specific SLM (LoRA)",
+      "level": 2,
+      "roles": [
+        "MLE",
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "core": true,
+      "what": "Fine-tune a small model for one domain with QLoRA, quantize to 4-bit and serve with vLLM. Compared against prompting a large model and RAG.",
+      "why": "The full cycle data → train → eval → quantize → serve is core MLE skill, and it answers “when to fine-tune vs RAG?”.",
+      "oss": "Release the LoRA adapter, dataset and a full model card; one-command local demo.",
+      "tags": [
+        "QLoRA",
+        "AWQ",
+        "vLLM",
+        "Unsloth"
+      ]
+    },
+    {
+      "cat": "finetuning-slm",
+      "slug": "on-device-edge-ai",
+      "title": "On-device / edge AI",
+      "level": 2,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "2–3",
+      "what": "A notes assistant running 100% locally on a laptop, phone or browser, with a benchmark of speed, memory and quality across quantization levels.",
+      "why": "Small models keep getting stronger, while privacy and cost push inference onto devices.",
+      "oss": "Community-fed benchmark table; contributions to llama.cpp/MLX/WebLLM.",
+      "tags": [
+        "llama.cpp",
+        "GGUF",
+        "WebLLM",
+        "MLX"
+      ]
+    },
+    {
+      "cat": "multimodal-voice",
+      "slug": "realtime-voice-agent",
+      "title": "Real-time voice agent",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "4",
+      "what": "A multilingual voice agent (STT → LLM → TTS) that can be interrupted and uses tools, with latency measured per stage.",
+      "why": "Voice AI is growing fast in call centers, and measured multilingual voice agents are still rare.",
+      "oss": "Template repo others can fork; latency benchmarks across STT/TTS/LLM combos.",
+      "tags": [
+        "Pipecat",
+        "Whisper",
+        "Silero VAD",
+        "TTS"
+      ]
+    },
+    {
+      "cat": "multimodal-voice",
+      "slug": "video-understanding-search",
+      "title": "Video moment search",
+      "level": 2,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3",
+      "what": "Index long videos so moments can be found in natural language, with chapter summaries and jumps to the exact timestamp.",
+      "why": "Combines audio, vision and retrieval in a demo anyone understands at a glance.",
+      "oss": "Release an annotated moment eval set (CC videos); plugin-based CLI.",
+      "tags": [
+        "WhisperX",
+        "PySceneDetect",
+        "SigLIP",
+        "Qdrant"
+      ]
+    },
+    {
+      "cat": "multimodal-voice",
+      "slug": "document-extraction-pipeline",
+      "title": "Document extraction pipeline",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "DS"
+      ],
+      "weeks": "3",
+      "what": "Turn receipts, invoices and forms into validated JSON, with per-field accuracy and a human review queue for doubtful cases.",
+      "why": "Document processing is one of the AI use cases with the clearest ROI.",
+      "oss": "Schemas + eval harness; a synthetic multilingual invoice generator.",
+      "tags": [
+        "Docling",
+        "VLM",
+        "Pydantic",
+        "CORD/SROIE"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "timeseries-foundation-forecasting",
+      "title": "Forecasting: foundation models vs classical",
+      "level": 2,
+      "roles": [
+        "DS"
+      ],
+      "weeks": "3",
+      "what": "Compare Chronos, TimesFM and Moirai against ETS, ARIMA and LightGBM with rolling backtests, then translate the results into inventory decisions.",
+      "why": "Forecasting is the most common DS job, and time-series foundation models are rarely evaluated honestly.",
+      "oss": "Add datasets/adapters to GIFT-Eval or statsforecast; publish exact-version results.",
+      "tags": [
+        "statsforecast",
+        "Chronos",
+        "TimesFM",
+        "M5"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "causal-inference-uplift",
+      "title": "Causal inference & uplift",
+      "level": 3,
+      "roles": [
+        "DS"
+      ],
+      "weeks": "3–4",
+      "core": true,
+      "what": "Answer “did the promotion actually increase purchases, and for whom?” with A/B analysis, uplift models and an ROI-based targeting policy.",
+      "why": "Separating correlation from impact is a mark of senior DS work, and it is rare in portfolios.",
+      "oss": "A semi-synthetic benchmark generator with known ground truth; tutorials for DoWhy/EconML.",
+      "tags": [
+        "EconML",
+        "DoWhy",
+        "Qini",
+        "Hillstrom"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "recommender-system-e2e",
+      "title": "End-to-end recommender system",
+      "level": 3,
+      "roles": [
+        "MLE",
+        "DS"
+      ],
+      "weeks": "4–5",
+      "what": "An industry-style two-stage recommender: two-tower + FAISS retrieval, LightGBM ranking, served through a low-latency API.",
+      "why": "The backbone of e-commerce and the most frequently asked ML system-design question.",
+      "oss": "Reproducible template + evaluation harness; contributions to RecBole/implicit.",
+      "tags": [
+        "PyTorch",
+        "FAISS",
+        "LambdaRank",
+        "Redis"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "production-ml-pipeline",
+      "title": "Production ML pipeline (MLOps)",
+      "level": 2,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "3–4",
+      "core": true,
+      "what": "The full lifecycle: ingest, validation, feature store, training, registry, serving, drift monitoring and automatic retraining, in one docker compose.",
+      "why": "Taking a model to production and keeping it healthy is the main difference between an ML Engineer and a Data Scientist.",
+      "oss": "A template repository others can fork; contributions to Feast/Evidently/MLflow.",
+      "tags": [
+        "Prefect",
+        "Feast",
+        "MLflow",
+        "Evidently"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "fraud-anomaly-detection",
+      "title": "Fraud & anomaly detection",
+      "level": 2,
+      "roles": [
+        "DS"
+      ],
+      "weeks": "3",
+      "what": "Detect fraud in heavily imbalanced data with temporal validation, the right metrics, business-cost thresholds and SHAP for investigators.",
+      "why": "Highly relevant to fintech and e-commerce everywhere, and many fraud portfolios get the metrics wrong.",
+      "oss": "A reusable velocity-feature library; cost-threshold utilities; PyOD/SHAP contributions.",
+      "tags": [
+        "LightGBM",
+        "PR-AUC",
+        "SHAP",
+        "IEEE-CIS"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "llm-inference-optimization",
+      "title": "LLM inference optimization",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "3–4",
+      "what": "A systematic serving benchmark of one 8B model: engines (vLLM, SGLang, llama.cpp), quantization, prefix caching and speculative decoding, measured in throughput, latency, quality and cost per million tokens.",
+      "why": "Inference cost is the largest expense for many AI teams, and engineers who can cut it several-fold are in demand.",
+      "oss": "Community-fed benchmark across GPUs; reproducible perf reports to vLLM/SGLang.",
+      "tags": [
+        "vLLM",
+        "SGLang",
+        "AWQ",
+        "GuideLLM"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "ai-gateway-routing-caching",
+      "title": "AI gateway: routing & cache",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "MLE"
+      ],
+      "weeks": "3",
+      "what": "One endpoint in front of many LLMs that routes easy requests to cheap models, fails over when a provider breaks, keeps answers in a semantic cache and enforces per-team budgets.",
+      "why": "Almost every LLM-using company needs this layer, and the result is easy to prove with cost-savings numbers.",
+      "oss": "Provider plugin interface; a public routing dataset; contributions to LiteLLM/RouteLLM.",
+      "tags": [
+        "FastAPI",
+        "Redis",
+        "router classifier",
+        "LiteLLM"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "kubernetes-model-serving",
+      "title": "Model serving on Kubernetes",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "Models deployed through GitOps, autoscaled with load and released gradually with a canary that rolls back automatically when metrics degrade.",
+      "why": "Kubernetes is in many MLE job posts, and progressive delivery is a mature-team practice rarely seen in portfolios.",
+      "oss": "A starter repo (make cluster && make bootstrap); contributions to KServe/Argo.",
+      "tags": [
+        "KServe",
+        "ArgoCD",
+        "Argo Rollouts",
+        "KEDA"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "streaming-feature-platform",
+      "title": "Real-time feature platform",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "Windowed features from an event stream for millisecond fraud scoring, with automatic checks that online features match the offline version.",
+      "why": "High-value models such as fraud and ranking need fresh features, and training–serving skew is the hardest MLOps problem.",
+      "oss": "A skew-checker others can point at their Feast setup; tutorial on skew.",
+      "tags": [
+        "Redpanda",
+        "Bytewax",
+        "Feast",
+        "Redis"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "distributed-training-ray",
+      "title": "Fault-tolerant distributed training",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "3–4",
+      "what": "Multi-GPU fine-tuning with Ray Train + FSDP that resumes automatically from a checkpoint when a worker dies, with scaling and spot-cost reports.",
+      "why": "Large-scale training is expensive, and multi-GPU experience sets you apart from people who only trained on a single GPU.",
+      "oss": "A tested checkpoint/resume training template; scaling tables with hardware details.",
+      "tags": [
+        "Ray Train",
+        "FSDP",
+        "DeepSpeed",
+        "spot"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "embedding-pipeline-ops",
+      "title": "Embedding pipeline operations",
+      "level": 2,
+      "roles": [
+        "MLE",
+        "AIE"
+      ],
+      "weeks": "3",
+      "what": "Incremental document ingest, correct deletion, zero-downtime re-indexing through blue-green aliases, and embedding-model migration validated by an eval gate.",
+      "why": "RAG demos stop at a one-off index, yet in production documents and embedding models keep changing.",
+      "oss": "A reusable CLI with adapters for several vector DBs; migration-eval tutorial.",
+      "tags": [
+        "Qdrant alias",
+        "Prefect",
+        "content hash",
+        "bge-m3"
+      ]
+    }
+  ]
+}
