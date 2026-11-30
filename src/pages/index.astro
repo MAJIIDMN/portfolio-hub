@@ -1,213 +1,478 @@
 ---
 import Base from "../layouts/Base.astro";
+import PlanToggle from "../components/PlanToggle.astro";
 import { categories, topics, topicsIn, levelName, ROLE_NAMES, projectHref } from "../lib/catalog";
+import { connections } from "../data/connections";
 
+// Map geometry: projects sit on a ring, grouped by category with a gap between groups.
+const SIZE = 640;
+const C = SIZE / 2;
+const R = 262;
+const GAP = 1.4; // gap between categories, in node slots
+const slots = topics.length + categories.length * GAP;
+let cursor = GAP / 2;
+const nodes = categories.flatMap((c) => {
+  const start = cursor;
+  const list = topicsIn(c.id).map((t) => {
+    const a = (cursor / slots) * Math.PI * 2 - Math.PI / 2;
+    cursor += 1;
+    return { t, a, x: C + Math.cos(a) * R, y: C + Math.sin(a) * R };
+  });
+  const end = cursor - 1;
+  cursor += GAP;
+  return list.map((n) => ({ ...n, sector: { start, end } }));
+});
+const pos = new Map(nodes.map((n) => [n.t.slug, n]));
+const arcs = categories.map((c) => {
+  const own = nodes.filter((n) => n.t.cat === c.id);
+  const a0 = own[0].a - 0.07;
+  const a1 = own[own.length - 1].a + 0.07;
+  const r = R + 24;
+  const p = (a: number) => `${(C + Math.cos(a) * r).toFixed(1)} ${(C + Math.sin(a) * r).toFixed(1)}`;
+  return { id: c.id, d: `M ${p(a0)} A ${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}` };
+});
+const edges = connections.map((e) => {
+  const a = pos.get(e.a)!;
+  const b = pos.get(e.b)!;
+  // Pull the curve toward the centre; nodes that sit close on the ring get a shallower bend.
+  const pull = 0.25 + 0.55 * (Math.hypot(a.x - b.x, a.y - b.y) / (2 * R));
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const cx = mx + (C - mx) * pull;
+  const cy = my + (C - my) * pull;
+  return { ...e, d: `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}` };
+});
 const coreCount = topics.filter((t) => t.core).length;
 ---
 
 <Base
   title="Portfolio Hub"
-  description="31 open-source-first portfolio project guides for Data Science and AI/ML Engineering, in 7 categories, each with a full guide and a draft README."
+  description="31 open-source-first portfolio project guides for Data Science and AI/ML Engineering. See how they connect and build a plan of the 5–7 you will ship."
   section="projects"
 >
-  <header class="page-head">
-    <div class="wrap">
-      <h1>31 portfolio projects for Data Science and AI/ML Engineering</h1>
-      <p class="lede">
-        Open-source-first project ideas in 7 categories. Each one has a full build guide (goal, architecture, data,
-        milestones, evaluation, pitfalls) and a draft README for the public repo. Start with the{" "}
-        <a href="/roadmap/">6-month roadmap</a> if you are choosing which ones to build.
-      </p>
-    </div>
-  </header>
-
-  <div class="wrap layout">
-    <aside class="sidebar" aria-label="Filters and categories">
-      <div class="field">
-        <label for="q">Search projects</label>
-        <input id="q" type="search" placeholder="e.g. RAG, vLLM, fraud" autocomplete="off" />
+  <main id="content" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <h1 id="hero-title">Thirty-one projects. Build the handful that connect.</h1>
+        <p class="lede">
+          Every idea comes with a full build guide and a draft README for its repo. The map shows how they fit together:
+          solid lines join projects that feed each other, dashed lines mark alternatives for the same roadmap slot.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn primary" data-roadmap-picks>Start from the {coreCount} roadmap picks</button>
+          <a class="btn" href="#index">Browse the index</a>
+        </div>
+        <fieldset class="legend">
+          <legend>Categories</legend>
+          <div class="chips">
+            {categories.map((c) => (
+              <button type="button" class="chip" data-c={c.id} data-cat-filter={c.id} aria-pressed="false">
+                <span class="dot"></span>{c.name}<span class="n">{topicsIn(c.id).length}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <div class="field">
-        <span class="label" id="lvl-label">Level</span>
-        <div class="seg" role="group" aria-labelledby="lvl-label">
-          <button type="button" data-level="0" aria-pressed="true">All</button>
-          <button type="button" data-level="2" aria-pressed="false">Intermediate</button>
-          <button type="button" data-level="3" aria-pressed="false">Advanced</button>
+
+      <div class="map" id="map">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="group" aria-label="Project map. Tab through projects; press plus to add one to your plan.">
+          <circle class="ring" cx={C} cy={C} r={R} />
+          {arcs.map((a) => <path class="arc" data-c={a.id} data-arc={a.id} d={a.d} />)}
+          <g class="edges">
+            {edges.map((e) => (
+              <path class:list={["edge", e.kind]} d={e.d} data-a={e.a} data-b={e.b} pathLength="1" />
+            ))}
+          </g>
+          <g class="nodes">
+            {nodes.map((n, i) => (
+              <a
+                href={projectHref(n.t)}
+                class="node"
+                data-c={n.t.cat}
+                data-slug={n.t.slug}
+                style={`--i:${i}`}
+                aria-label={`${n.t.title}. ${categories.find((c) => c.id === n.t.cat)!.name}, ${levelName(n.t.level).toLowerCase()}, ${n.t.weeks} weeks${n.t.core ? ", roadmap pick" : ""}.`}
+              >
+                <circle class="hit" cx={n.x} cy={n.y} r="16" />
+                {n.t.core && <circle class="core" cx={n.x} cy={n.y} r={n.t.level === 3 ? 14 : 11.5} />}
+                <circle class="body" cx={n.x} cy={n.y} r={n.t.level === 3 ? 9.5 : 7} />
+                <circle class="mark" cx={n.x} cy={n.y} r="3" />
+              </a>
+            ))}
+          </g>
+        </svg>
+
+        <div class="map-center" aria-live="polite">
+          <div class="idle" id="map-idle">
+            <p>Point at a project, or <kbd>Tab</kbd> into the map.</p>
+            <ul class="key" aria-label="Map key">
+              <li><svg width="26" height="8" aria-hidden="true"><path d="M1 4h24" class="k-solid" /></svg>Connects to</li>
+              <li><svg width="26" height="8" aria-hidden="true"><path d="M1 4h24" class="k-dash" /></svg>Alternative</li>
+              <li><svg width="26" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4" class="k-node" /><circle cx="19" cy="7" r="5.5" class="k-node" /></svg>Size is level</li>
+              <li><svg width="26" height="14" aria-hidden="true"><circle cx="13" cy="7" r="4" class="k-node" /><circle cx="13" cy="7" r="6.5" class="k-core" /></svg>Roadmap pick</li>
+            </ul>
+          </div>
+          <div class="focus" id="map-focus" hidden>
+            <p class="f-cat"><span class="dot"></span><span id="f-cat"></span></p>
+            <a class="f-title" id="f-title" href="/"></a>
+            <p class="f-what" id="f-what"></p>
+            <p class="f-meta" id="f-meta"></p>
+            <button type="button" class="plan-toggle" id="f-toggle" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" /></svg>
+              <span data-label>Add to plan</span>
+            </button>
+          </div>
         </div>
       </div>
-      <div class="field">
-        <label for="role">Target role</label>
-        <select id="role">
-          <option value="">All roles</option>
-          {Object.entries(ROLE_NAMES).map(([id, name]) => <option value={id}>{name}</option>)}
-        </select>
-      </div>
-      <label class="check"><input type="checkbox" id="core" /> Roadmap core picks only ({coreCount})</label>
-      <button type="button" class="reset" id="reset" hidden>Clear all filters</button>
+    </section>
 
-      <nav class="catnav" aria-label="Categories">
-        <h2>Categories</h2>
-        <ul>
-          {categories.map((c) => (
-            <li>
-              <a href={`#${c.id}`} data-cat-link={c.id}>
-                <span>{c.name}</span>
-                <span class="count" data-count={c.id}>{topicsIn(c.id).length}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-
-    <main id="content" tabindex="-1">
-      <p class="status" id="status" aria-live="polite">Showing all {topics.length} projects.</p>
-
-      {categories.map((c) => (
-        <section class="cat" id={c.id} data-cat={c.id} aria-labelledby={`h-${c.id}`}>
-          <div class="cat-head">
-            <h2 id={`h-${c.id}`}>{c.name}</h2>
-            <span class="path">{c.id}/</span>
+    <section class="index" id="index" aria-labelledby="index-title">
+      <div class="toolbar">
+        <div class="wrap toolbar-inner">
+          <h2 id="index-title" class="sr-only">Project index</h2>
+          <label class="search">
+            <span class="sr-only">Filter projects</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6" fill="none" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <input id="q" type="search" placeholder="Filter by name or stack: RAG, vLLM, DuckDB" autocomplete="off" />
+          </label>
+          <div class="seg" role="group" aria-label="Level">
+            <button type="button" data-level="0" aria-pressed="true">All levels</button>
+            <button type="button" data-level="2" aria-pressed="false">Intermediate</button>
+            <button type="button" data-level="3" aria-pressed="false">Advanced</button>
           </div>
-          <p class="cat-desc">{c.desc}</p>
-          <ul class="grid">
-            {topicsIn(c.id).map((t) => (
-              <li
-                class="card"
-                data-topic
-                data-level={t.level}
-                data-roles={t.roles.join(" ")}
-                data-core={t.core ? "1" : "0"}
-                data-text={[t.title, t.slug, t.what, t.why, t.oss, ...t.tags].join(" ").toLowerCase()}
-              >
-                <div class="card-top">
-                  <span class="badge">{levelName(t.level)}</span>
-                  <span>{t.roles.map((r) => ROLE_NAMES[r]).join(" · ")}</span>
-                  <span>{t.weeks} weeks</span>
-                  {t.core && <span class="badge core">Roadmap core</span>}
-                </div>
-                <h3><a href={projectHref(t)} class="card-link">{t.title}</a></h3>
-                <p class="what">{t.what}</p>
-                <p class="why"><strong>Why it stands out:</strong> {t.why}</p>
-                <ul class="tags" aria-label="Stack">
-                  {t.tags.map((tag) => <li>{tag}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <div class="empty" id="empty" hidden>
-        <p>No projects match these filters.</p>
-        <button type="button" class="reset" id="reset2">Clear all filters</button>
+          <label class="select">
+            <span class="sr-only">Target role</span>
+            <select id="role">
+              <option value="">Any role</option>
+              {Object.entries(ROLE_NAMES).map(([id, name]) => <option value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label class="switch"><input type="checkbox" id="core" /><span>Roadmap picks</span></label>
+        </div>
       </div>
-    </main>
-  </div>
+
+      <div class="wrap">
+        <p class="status" id="status" aria-live="polite">
+          <span id="status-text">All 31 projects</span>
+          <button type="button" class="reset" id="reset" hidden>Clear filters</button>
+        </p>
+
+        {categories.map((c) => (
+          <section class="group" id={`cat-${c.id}`} data-group={c.id} data-c={c.id} aria-labelledby={`h-${c.id}`}>
+            <header class="group-head">
+              <h3 id={`h-${c.id}`}><span class="dot"></span>{c.name}</h3>
+              <p>{c.desc}</p>
+            </header>
+            <ul class="rows">
+              {topicsIn(c.id).map((t) => (
+                <li
+                  class="row"
+                  data-topic={t.slug}
+                  data-level={t.level}
+                  data-roles={t.roles.join(" ")}
+                  data-core={t.core ? "1" : "0"}
+                  data-cat={t.cat}
+                  data-text={[t.title, t.slug, t.what, t.why, t.oss, ...t.tags].join(" ").toLowerCase()}
+                >
+                  <div class="row-main">
+                    <h4><a href={projectHref(t)}>{t.title}</a></h4>
+                    <p class="what">{t.what}</p>
+                    <p class="tags">{t.tags.join(", ")}</p>
+                  </div>
+                  <dl class="row-meta">
+                    <div><dt>Level</dt><dd>{levelName(t.level)}</dd></div>
+                    <div><dt>Time</dt><dd>{t.weeks} wk</dd></div>
+                    <div><dt>Role</dt><dd>{t.roles.join(", ")}</dd></div>
+                    {t.core && <div class="pick"><dt class="sr-only">Roadmap</dt><dd>Roadmap pick</dd></div>}
+                  </dl>
+                  <div class="row-act"><PlanToggle slug={t.slug} title={t.title} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <div class="empty" id="empty" hidden>
+          <p>No project matches these filters.</p>
+          <button type="button" class="btn" id="reset2">Clear filters</button>
+        </div>
+      </div>
+    </section>
+  </main>
 </Base>
 
 <style>
-  .layout { display: grid; gap: 24px; padding-block: 24px 64px; }
-  @media (min-width: 960px) {
-    .layout { grid-template-columns: 232px minmax(0, 1fr); gap: 40px; align-items: start; }
-    .sidebar { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; }
+  /* Hero */
+  .hero { display: grid; gap: 28px; padding-block: 40px 28px; align-items: center; }
+  @media (min-width: 980px) { .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; padding-block: 56px 40px; } }
+  .hero h1 {
+    margin: 0; font-weight: 740; font-size: clamp(40px, 6.2vw, 74px); line-height: 1; letter-spacing: -0.032em;
+    font-variation-settings: "opsz" 96; text-wrap: balance;
   }
-  .sidebar { display: flex; flex-direction: column; gap: 20px; }
-  .field label, .field .label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .field input, .field select {
-    width: 100%; font: inherit; font-size: 15px; color: var(--text);
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  .lede { margin: 20px 0 0; max-width: 34em; font: 400 19px/1.6 var(--serif); color: var(--muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .legend { border: 0; margin: 32px 0 0; padding: 0; min-width: 0; }
+  .legend legend { font-size: 14px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 520; cursor: pointer;
+    transition: transform 140ms var(--ease-out), border-color 150ms ease, background-color 150ms ease;
   }
-  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-  .seg button {
-    font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+  .chip:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .chip:hover { border-color: var(--c); } }
+  .chip .n { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .chip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface)); box-shadow: inset 0 0 0 1px var(--c); }
+
+  /* Map */
+  .map { position: relative; width: 100%; max-width: 640px; margin-inline: auto; aspect-ratio: 1; }
+  .map > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .ring { fill: none; stroke: var(--line); stroke-width: 1; }
+  .arc { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; opacity: 0.85; transition: opacity 200ms ease, stroke-width 200ms ease; }
+  .edge { fill: none; stroke: var(--line-strong); stroke-width: 1.5; transition: stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease; }
+  .edge.alternative { stroke-dasharray: 0.012 0.012; }
+  .node { cursor: pointer; outline: none; }
+  .node .hit { fill: transparent; }
+  .node .body { fill: var(--c); stroke: var(--paper); stroke-width: 2.5; transition: transform 200ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
+  .node .core { fill: none; stroke: var(--c); stroke-width: 1.5; opacity: 0.55; }
+  .node .mark { fill: var(--paper); opacity: 0; transition: opacity 160ms ease; }
+  .node.in-plan .mark { opacity: 1; }
+  .node:focus-visible .body { stroke: var(--focus); stroke-width: 3; }
+  .node, .arc { transition: opacity 180ms ease; }
+
+  /* Focus state: dim everything that is not the focused project or its neighbours. */
+  .map.has-focus .node:not(.is-focus):not(.is-linked) { opacity: 0.25; }
+  .map.has-focus .arc:not(.is-on) { opacity: 0.25; }
+  .map.has-focus .edge { opacity: 0.18; }
+  .map.has-focus .edge.is-linked { opacity: 1; stroke: var(--ink); stroke-width: 2.2; }
+  .map .node.is-focus .body { transform: scale(1.35); }
+  /* Plan: edges between two planned projects read as your story. */
+  .edge.in-plan { stroke: var(--ink); stroke-width: 2.4; }
+  /* Filters */
+  .node.is-out { opacity: 0.14; }
+  .map.has-cat .arc:not(.is-on) { opacity: 0.2; }
+
+  .map-center {
+    position: absolute; inset: 21%; display: grid; place-items: center; text-align: center; pointer-events: none;
   }
-  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-  .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
-  .reset { font: inherit; font-size: 14px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
-  .catnav { border-top: 1px solid var(--border); padding-top: 16px; }
-  .catnav h2 { font-size: 13px; margin: 0 0 8px; }
-  .catnav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .catnav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-size: 14px; }
-  .catnav a:hover { background: var(--chip-bg); }
-  .catnav a[aria-disabled="true"] { color: var(--muted); }
-  .catnav .count { color: var(--muted); font-variant-numeric: tabular-nums; }
-  @media (max-width: 959px) {
-    .catnav ul { flex-direction: row; flex-wrap: wrap; gap: 6px; }
-    .catnav a { border: 1px solid var(--border); background: var(--surface); }
+  .map-center > * {
+    pointer-events: auto; padding: 18px 20px; border-radius: 28px;
+    background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(3px);
+  }
+  .idle p { margin: 0 0 14px; font: 16px/1.5 var(--serif); color: var(--muted); }
+  .key { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto; gap: 8px 16px; font-size: 13px; color: var(--muted); text-align: left; }
+  .key li { display: flex; align-items: center; gap: 8px; }
+  .k-solid { stroke: var(--ink); stroke-width: 2; }
+  .k-dash { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+  .k-node { fill: var(--muted); }
+  .k-core { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+  .focus { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
+  .focus[hidden] { display: none; }
+  .f-cat { margin: 0; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 560; color: var(--muted); }
+  .f-title { display: block; text-decoration: none; margin: 0; font-size: clamp(19px, 3vw, 28px); font-weight: 720; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+  .f-what { margin: 2px 0 0; font: 15px/1.45 var(--serif); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .f-meta { margin: 0; font-size: 13.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .focus .plan-toggle { margin-top: 6px; }
+  .f-title:hover { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; }
+  @media (max-width: 520px) {
+    .map-center { inset: 17%; }
+    .map-center > * { padding: 8px 10px; border-radius: 18px; }
+    .f-what { -webkit-line-clamp: 2; font-size: 13.5px; }
+    .key { grid-template-columns: auto; font-size: 12px; gap: 5px; }
+    .idle p { font-size: 14px; margin-bottom: 8px; }
   }
 
-  .status { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
-  .cat { padding-top: 24px; }
-  .cat + .cat { margin-top: 24px; border-top: 1px solid var(--border); }
-  .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  .cat-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.005em; }
-  .cat-head .path { font: 13px var(--mono); color: var(--muted); }
-  .cat-desc { margin: 6px 0 16px; max-width: 720px; color: var(--muted); }
-
-  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-  .card {
-    position: relative; display: flex; flex-direction: column; gap: 10px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
-    overflow-wrap: anywhere; transition: border-color 0.15s ease;
+  /* Load: the one orchestrated moment. Nodes arrive around the ring, then the lines draw in. */
+  @media (prefers-reduced-motion: no-preference) {
+    .nodes .node { animation: node-in 420ms var(--ease-out) both; animation-delay: calc(var(--i) * 14ms); }
+    .edge { stroke-dashoffset: 0; animation: edge-in 700ms var(--ease-in-out) 420ms both; stroke-dasharray: 1 1; }
+    .edge.alternative { animation: fade-in 500ms ease 520ms both; stroke-dasharray: 0.012 0.012; }
+    .arc { animation: fade-in 400ms ease 200ms both; }
   }
-  .card:hover { border-color: var(--border-strong); }
-  .card:focus-within { border-color: var(--accent); }
-  .card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--muted); }
-  .card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
-  .card-link { color: var(--text); text-decoration: none; }
-  .card-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
-  .card-link:focus-visible { outline: none; }
-  .card-link:hover { text-decoration: underline; }
-  .card p { margin: 0; font-size: 14.5px; }
-  .card .why { color: var(--muted); }
-  .card .why strong { color: var(--text); font-weight: 600; }
-  .tags { list-style: none; margin: auto 0 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tags li { font: 12px var(--mono); background: var(--chip-bg); color: var(--muted); padding: 2px 7px; border-radius: 6px; }
-  .empty { padding: 48px 0; text-align: center; color: var(--muted); }
-  .empty p { margin: 0 0 8px; }
+  @keyframes node-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes edge-in { from { stroke-dashoffset: 1; } }
+  @keyframes fade-in { from { opacity: 0; } }
+
+  /* Toolbar */
+  .toolbar { position: sticky; top: 60px; z-index: 20; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); border-block: 1px solid var(--line); }
+  .toolbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-block: 10px; }
+  .search { position: relative; flex: 1 1 260px; display: flex; align-items: center; color: var(--faint); }
+  .search svg { position: absolute; left: 12px; }
+  .search input, .select select {
+    width: 100%; height: 38px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 999px; padding: 0 14px 0 36px;
+  }
+  .select select { padding: 0 32px 0 14px; width: auto; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--sunk); border-radius: 999px; }
+  .seg button { border: 0; background: transparent; padding: 0 12px; height: 32px; border-radius: 999px; font-size: 14px; font-weight: 520; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(15 27 45 / 0.12); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 520; cursor: pointer; padding: 0 4px; }
+  .switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); position: relative; margin: 0; cursor: pointer; transition: background-color 160ms ease; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 200ms var(--ease-out); }
+  .switch input:checked { background: var(--ink); }
+  .switch input:checked::after { transform: translateX(14px); }
+  @media (max-width: 720px) { .toolbar { position: static; } }
+
+  /* Index */
+  .status { display: flex; align-items: baseline; gap: 14px; margin: 22px 0 4px; font-size: 14px; color: var(--muted); }
+  .reset { border: 0; background: none; padding: 0; font-size: 14px; font-weight: 560; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .group { padding-top: 36px; }
+  .group[hidden] { display: none; }
+  .group-head { display: grid; gap: 6px 32px; margin-bottom: 8px; }
+  @media (min-width: 900px) { .group-head { grid-template-columns: 300px 1fr; align-items: baseline; } }
+  .group-head h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.025em; }
+  .group-head .dot { width: 12px; height: 12px; }
+  .group-head p { margin: 0; max-width: 60ch; font: 16px/1.55 var(--serif); color: var(--muted); }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--c); }
+  .row {
+    display: grid; gap: 10px 24px; padding: 18px 0; border-bottom: 1px solid var(--line); position: relative;
+    grid-template-columns: 1fr auto;
+  }
+  @media (min-width: 900px) { .row { grid-template-columns: 300px 1fr auto; align-items: start; } }
+  .row[hidden] { display: none; }
+  .row-main { display: contents; }
+  .row h4 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; grid-column: 1 / -1; }
+  @media (min-width: 900px) { .row h4 { grid-column: 1; } }
+  .row h4 a { text-decoration: none; }
+  .row h4 a::after { content: ""; position: absolute; inset: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover h4 a { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; }
+  }
+  .row .what { margin: 0; font: 16px/1.5 var(--serif); grid-column: 1 / -1; max-width: 62ch; }
+  @media (min-width: 900px) { .row .what { grid-column: 2; grid-row: 1; } }
+  .row .tags { margin: 0; font-size: 13.5px; color: var(--faint); grid-column: 1 / -1; }
+  @media (min-width: 900px) { .row .tags { grid-column: 2; grid-row: 2; } }
+  .row-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 13.5px; grid-column: 1; align-self: center; }
+  @media (min-width: 900px) { .row-meta { grid-column: 1; grid-row: 2; align-self: start; } }
+  .row-meta div { display: flex; gap: 5px; }
+  .row-meta dt { color: var(--faint); }
+  .row-meta dd { margin: 0; font-weight: 560; }
+  .row-meta .pick dd { color: var(--c); font-weight: 650; }
+  .row-act { position: relative; z-index: 1; grid-column: 2; align-self: center; }
+  @media (min-width: 900px) { .row-act { grid-column: 3; grid-row: 1 / span 2; align-self: start; } }
+  .empty { padding: 56px 0; text-align: center; color: var(--muted); }
+  .empty p { margin: 0 0 12px; font: 18px var(--serif); }
 </style>
 
 <script>
+  import { plan } from "../scripts/plan";
+
+  const hub = JSON.parse(document.getElementById("hub-data")!.textContent!);
+  type T = { slug: string; cat: string; title: string; what: string; level: number; roles: string[]; weeks: [number, number]; core: boolean };
+  const bySlug = new Map<string, T>(hub.topics.map((t: T) => [t.slug, t]));
+  const catName = new Map<string, string>(hub.categories.map((c: { id: string; name: string }) => [c.id, c.name]));
+
+  /* ---------- Map focus ---------- */
+  const map = document.getElementById("map")!;
+  const nodes = [...map.querySelectorAll<SVGAElement>(".node")];
+  const edges = [...map.querySelectorAll<SVGPathElement>(".edge")];
+  const arcs = [...map.querySelectorAll<SVGPathElement>(".arc")];
+  const idle = document.getElementById("map-idle")!;
+  const focusBox = document.getElementById("map-focus")!;
+  const fToggle = document.getElementById("f-toggle") as HTMLButtonElement;
+  let focused: string | null = null;
+
+  function setFocus(slug: string | null) {
+    if (slug === focused) return;
+    focused = slug;
+    map.classList.toggle("has-focus", !!slug);
+    const linked = new Set<string>();
+    for (const e of edges) {
+      const on = !!slug && (e.dataset.a === slug || e.dataset.b === slug);
+      e.classList.toggle("is-linked", on);
+      if (on) linked.add(e.dataset.a === slug ? e.dataset.b! : e.dataset.a!);
+    }
+    for (const n of nodes) {
+      n.classList.toggle("is-focus", n.dataset.slug === slug);
+      n.classList.toggle("is-linked", linked.has(n.dataset.slug!));
+    }
+    const t = slug ? bySlug.get(slug)! : null;
+    for (const a of arcs) a.classList.toggle("is-on", !!t && a.dataset.arc === t.cat);
+    idle.hidden = !!t;
+    focusBox.hidden = !t;
+    if (!t) return;
+    focusBox.dataset.c = t.cat;
+    document.getElementById("f-cat")!.textContent = catName.get(t.cat)!;
+    const ft = document.getElementById("f-title") as HTMLAnchorElement;
+    ft.textContent = t.title;
+    ft.href = nodes.find((n) => n.dataset.slug === t.slug)!.getAttribute("href")!;
+    document.getElementById("f-what")!.textContent = t.what;
+    const w = t.weeks[0] === t.weeks[1] ? `${t.weeks[0]}` : `${t.weeks[0]}–${t.weeks[1]}`;
+    const n = linked.size;
+    document.getElementById("f-meta")!.textContent =
+      `${t.level === 3 ? "Advanced" : "Intermediate"}, ${w} weeks, ${t.roles.join(" / ")}${n ? `, ${n} connection${n > 1 ? "s" : ""}` : ""}`;
+    fToggle.dataset.planToggle = t.slug;
+    syncFocusToggle();
+  }
+  function syncFocusToggle() {
+    if (!focused) return;
+    const on = plan.has(focused);
+    fToggle.setAttribute("aria-pressed", String(on));
+    fToggle.querySelector("[data-label]")!.textContent = on ? "In plan" : "Add to plan";
+  }
+
+  // Touch has no hover: the first tap previews a project, a second tap opens it.
+  let lastPointer = "mouse";
+  let touchDown = false;
+  map.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; touchDown = e.pointerType !== "mouse"; });
+  for (const n of nodes) {
+    n.addEventListener("click", (e) => {
+      const preview = lastPointer !== "mouse" && focused !== n.dataset.slug;
+      touchDown = false;
+      if (preview) { e.preventDefault(); setFocus(n.dataset.slug!); }
+    });
+    n.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") setFocus(n.dataset.slug!); });
+    n.addEventListener("focus", () => { if (!touchDown) setFocus(n.dataset.slug!); });
+    n.addEventListener("keydown", (e) => {
+      if (e.key === "+" || e.key === "=") { e.preventDefault(); plan.toggle(n.dataset.slug!); }
+    });
+  }
+  map.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !map.contains(document.activeElement)) setFocus(null); });
+  map.addEventListener("focusout", (e) => { if (!map.contains(e.relatedTarget as Node)) setFocus(null); });
+
+  /* ---------- Plan reflected on the map ---------- */
+  plan.subscribe((list) => {
+    const inPlan = new Set(list);
+    for (const n of nodes) n.classList.toggle("in-plan", inPlan.has(n.dataset.slug!));
+    for (const e of edges) e.classList.toggle("in-plan", inPlan.has(e.dataset.a!) && inPlan.has(e.dataset.b!));
+    syncFocusToggle();
+  });
+
+  /* ---------- Filters (index + map) ---------- */
   const q = document.getElementById("q") as HTMLInputElement;
   const role = document.getElementById("role") as HTMLSelectElement;
   const core = document.getElementById("core") as HTMLInputElement;
   const levelButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-level]")];
-  const cards = [...document.querySelectorAll<HTMLElement>("[data-topic]")];
-  const sections = [...document.querySelectorAll<HTMLElement>("[data-cat]")];
-  const status = document.getElementById("status")!;
+  const catButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-cat-filter]")];
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-topic]")];
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
+  const statusText = document.getElementById("status-text")!;
   const empty = document.getElementById("empty")!;
   const resets = [document.getElementById("reset")!, document.getElementById("reset2")!];
-  const total = cards.length;
   let level = "0";
+  let cat = "";
 
   function apply() {
     const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    let shown = 0;
-    for (const card of cards) {
-      const d = card.dataset;
+    const visible = new Set<string>();
+    for (const r of rows) {
+      const d = r.dataset;
       const ok =
+        (!cat || d.cat === cat) &&
         (level === "0" || d.level === level) &&
         (!role.value || d.roles!.split(" ").includes(role.value)) &&
         (!core.checked || d.core === "1") &&
         terms.every((t) => d.text!.includes(t));
-      card.hidden = !ok;
-      if (ok) shown++;
+      r.hidden = !ok;
+      if (ok) visible.add(d.topic!);
     }
-    for (const s of sections) {
-      const n = s.querySelectorAll("[data-topic]:not([hidden])").length;
-      s.hidden = n === 0;
-      const count = document.querySelector(`[data-count="${s.dataset.cat}"]`)!;
-      count.textContent = String(n);
-      const link = document.querySelector(`[data-cat-link="${s.dataset.cat}"]`)!;
-      if (n === 0) link.setAttribute("aria-disabled", "true");
-      else link.removeAttribute("aria-disabled");
-    }
-    const filtered = terms.length > 0 || level !== "0" || !!role.value || core.checked;
-    status.textContent = filtered ? `Showing ${shown} of ${total} projects.` : `Showing all ${total} projects.`;
-    empty.hidden = shown > 0;
+    for (const g of groups) g.hidden = !g.querySelector(".row:not([hidden])");
+    for (const n of nodes) n.classList.toggle("is-out", !visible.has(n.dataset.slug!));
+    map.classList.toggle("has-cat", !!cat);
+    for (const a of arcs) if (!focused) a.classList.toggle("is-on", a.dataset.arc === cat);
+    const filtered = terms.length > 0 || level !== "0" || !!role.value || core.checked || !!cat;
+    statusText.textContent = filtered ? `${visible.size} of ${rows.length} projects match` : `All ${rows.length} projects`;
+    empty.hidden = visible.size > 0;
     resets[0].hidden = !filtered;
   }
 
@@ -221,10 +486,20 @@ const coreCount = topics.filter((t) => t.core).length;
       apply();
     });
   }
+  for (const b of catButtons) {
+    b.addEventListener("click", () => {
+      cat = cat === b.dataset.catFilter ? "" : b.dataset.catFilter!;
+      for (const o of catButtons) o.setAttribute("aria-pressed", String(o.dataset.catFilter === cat));
+      apply();
+    });
+    b.addEventListener("pointerenter", () => { if (!focused) for (const a of arcs) a.classList.toggle("is-on", a.dataset.arc === b.dataset.catFilter || a.dataset.arc === cat); map.classList.add("has-cat"); });
+    b.addEventListener("pointerleave", () => apply());
+  }
   for (const r of resets) {
     r.addEventListener("click", () => {
-      q.value = ""; role.value = ""; core.checked = false; level = "0";
+      q.value = ""; role.value = ""; core.checked = false; level = "0"; cat = "";
       for (const o of levelButtons) o.setAttribute("aria-pressed", String(o.dataset.level === "0"));
+      for (const o of catButtons) o.setAttribute("aria-pressed", "false");
       apply();
       q.focus();
     });

@@ -1,0 +1,274 @@
+---
+import { categories, clientTopics, ROLE_NAMES } from "../lib/catalog";
+import { connections } from "../data/connections";
+
+const data = { topics: clientTopics, connections, categories: categories.map((c) => ({ id: c.id, name: c.name })), roles: ROLE_NAMES };
+---
+
+<script type="application/json" id="hub-data" set:html={JSON.stringify(data)} />
+
+<div class="tray" id="plan-tray" data-show="false" aria-hidden="true">
+  <button type="button" class="tray-pill" id="tray-open" tabindex="-1">
+    <span class="tray-dots" id="tray-dots" aria-hidden="true"></span>
+    <span class="tray-text"><strong id="tray-count">0 projects</strong> <span id="tray-weeks"></span></span>
+    <span class="tray-cta">Review plan</span>
+  </button>
+</div>
+
+<dialog class="drawer" id="plan-drawer" aria-labelledby="plan-title">
+  <div class="drawer-inner">
+    <header class="drawer-head">
+      <h2 id="plan-title">Your plan</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close plan">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+      </button>
+    </header>
+
+    <div class="plan-empty" id="plan-empty">
+      <p>Nothing in your plan yet. Add projects with the <strong>+</strong> button on any project, or start from the roadmap's core picks.</p>
+      <button type="button" class="btn primary" data-roadmap-picks>Start from the 7 roadmap picks</button>
+    </div>
+
+    <div id="plan-body" hidden>
+      <dl class="plan-stats">
+        <div><dt>Projects</dt><dd id="s-count"></dd></div>
+        <div><dt>Build time</dt><dd id="s-weeks"></dd></div>
+        <div><dt>Roles covered</dt><dd id="s-roles"></dd></div>
+      </dl>
+      <ul class="plan-notes" id="plan-notes"></ul>
+      <ol class="plan-list" id="plan-list"></ol>
+      <div class="plan-actions">
+        <button type="button" class="btn primary" id="copy-plan">Copy share link</button>
+        <button type="button" class="btn" data-roadmap-picks>Add missing roadmap picks</button>
+        <button type="button" class="btn ghost" id="clear-plan">Clear plan</button>
+      </div>
+      <p class="plan-foot">Saved in this browser. The share link carries the projects and their order.</p>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<style>
+  .tray {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+    transform: translate(-50%, calc(100% + 32px)); opacity: 0; pointer-events: none;
+    transition: transform 380ms var(--ease-drawer), opacity 200ms ease;
+    width: max-content; max-width: calc(100vw - 24px);
+  }
+  body:has(.drawer[open]) .tray { opacity: 0; pointer-events: none; }
+  .tray[data-show="true"] { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .tray-pill {
+    display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border-radius: 999px; border: 0;
+    background: var(--ink); color: var(--paper); cursor: pointer; font-size: 15px;
+    box-shadow: 0 12px 32px -12px rgb(15 27 45 / 0.55);
+    transition: transform 140ms var(--ease-out);
+  }
+  .tray-pill:active { transform: scale(0.98); }
+  .tray-dots { display: flex; }
+  .tray-dots :global(i) {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); margin-left: -5px;
+  }
+  .tray-dots :global(i:first-child) { margin-left: 0; }
+  .tray-text { white-space: nowrap; }
+  .tray-text strong { font-weight: 650; }
+  #tray-weeks { opacity: 0.75; }
+  .tray-cta { background: var(--paper); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  @media (max-width: 420px) { #tray-weeks { display: none; } }
+
+  .drawer {
+    margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(480px, 100vw); max-width: 100vw;
+    border: 0; padding: 0; background: var(--paper); color: var(--ink);
+    border-left: 1px solid var(--line);
+    transform: translateX(0);
+    transition: transform 360ms var(--ease-drawer), overlay 360ms allow-discrete, display 360ms allow-discrete;
+  }
+  .drawer:not([open]) { transform: translateX(100%); }
+  @starting-style { .drawer[open] { transform: translateX(100%); } }
+  .drawer::backdrop { background: rgb(8 14 22 / 0.4); transition: opacity 300ms ease, overlay 300ms allow-discrete, display 300ms allow-discrete; opacity: 1; }
+  .drawer:not([open])::backdrop { opacity: 0; }
+  @starting-style { .drawer[open]::backdrop { opacity: 0; } }
+  @media (max-width: 600px) {
+    .drawer { margin: auto 0 0; width: 100vw; height: auto; max-height: 88dvh; border-left: 0; border-top: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+    .drawer:not([open]) { transform: translateY(100%); }
+    @starting-style { .drawer[open] { transform: translateY(100%); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drawer, .tray { transition-property: opacity; }
+    .drawer:not([open]), .tray { transform: none; }
+    .tray { transform: translate(-50%, 0); }
+  }
+  .drawer-inner { padding: 20px 22px 32px; display: flex; flex-direction: column; gap: 18px; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+  .drawer-head h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .plan-empty p { margin: 0 0 16px; color: var(--muted); font: 17px/1.6 var(--serif); }
+
+  .plan-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+  .plan-stats div { background: var(--surface); padding: 12px 14px; }
+  .plan-stats dt { font-size: 13px; color: var(--muted); }
+  .plan-stats dd { margin: 2px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .plan-stats :global(.role) { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 6px; border-radius: 5px; margin: 2px 4px 0 0; background: var(--sunk); color: var(--faint); text-decoration: line-through; }
+  .plan-stats :global(.role.on) { background: var(--ink); color: var(--paper); text-decoration: none; }
+
+  .plan-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .plan-notes :global(li) { font: 15px/1.5 var(--serif); padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+  .plan-notes :global(li.warn) { border-color: color-mix(in srgb, var(--c-evals-llmops) 45%, var(--line)); }
+  .plan-notes :global(b) { font-family: var(--display); font-weight: 620; }
+
+  .plan-list { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  .plan-list :global(li) {
+    counter-increment: step; display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; align-items: center;
+    padding: 12px 0; border-top: 1px solid var(--line);
+  }
+  .plan-list :global(li::before) { content: counter(step); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--paper); font-size: 13px; font-weight: 700; }
+  .plan-list :global(a) { font-weight: 620; text-decoration: none; }
+  .plan-list :global(a:hover) { text-decoration: underline; }
+  .plan-list :global(.when) { grid-column: 2; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .plan-list :global(.ctrl) { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 2px; }
+  .plan-list :global(.ctrl button) { width: 30px; height: 30px; border-radius: 50%; border: 1px solid transparent; background: transparent; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+  .plan-list :global(.ctrl button:hover) { border-color: var(--line-strong); color: var(--ink); }
+  .plan-list :global(.ctrl button:disabled) { opacity: 0.3; cursor: default; border-color: transparent; }
+  .plan-list :global(.ctrl svg) { width: 14px; height: 14px; }
+
+  .plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .plan-foot { margin: 0; font-size: 13.5px; color: var(--faint); }
+
+  .toast {
+    position: fixed; left: 50%; top: 76px; z-index: 60; transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 560;
+    transition: transform 240ms var(--ease-out), opacity 180ms ease;
+  }
+  .toast[data-show="true"] { transform: translate(-50%, 0); opacity: 1; }
+</style>
+
+<script>
+  import { plan, bindPlanToggles } from "../scripts/plan";
+
+  type T = { slug: string; cat: string; title: string; roles: string[]; weeks: [number, number]; core: boolean; href: string };
+  type C = { a: string; b: string; kind: "builds-on" | "alternative"; why: string };
+  const data = JSON.parse(document.getElementById("hub-data")!.textContent!) as { topics: T[]; connections: C[]; roles: Record<string, string> };
+  const bySlug = new Map(data.topics.map((t) => [t.slug, t]));
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const tray = $("plan-tray");
+  const drawer = $("plan-drawer") as HTMLDialogElement;
+  const toastEl = $("toast");
+  let toastTimer = 0;
+
+  function toast(msg: string) {
+    toastEl.textContent = msg;
+    toastEl.dataset.show = "true";
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => (toastEl.dataset.show = "false"), 2200);
+  }
+
+  const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+  const arrow = (d: "up" | "down") =>
+    `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d === "up" ? "M7 11V3M3.5 6.5 7 3l3.5 3.5" : "M7 3v8M3.5 7.5 7 11l3.5-3.5"}" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function render(list: string[]) {
+    const items = list.map((s) => bySlug.get(s)!).filter(Boolean);
+    const lo = items.reduce((n, t) => n + t.weeks[0], 0);
+    const hi = items.reduce((n, t) => n + t.weeks[1], 0);
+
+    // Tray
+    tray.dataset.show = String(items.length > 0);
+    tray.setAttribute("aria-hidden", String(items.length === 0));
+    $("tray-open").tabIndex = items.length ? 0 : -1;
+    $("tray-count").textContent = plural(items.length, "project");
+    $("tray-weeks").textContent = items.length ? `${range(lo, hi)} weeks` : "";
+    $("tray-dots").innerHTML = items.slice(0, 7).map((t) => `<i data-c="${t.cat}"></i>`).join("");
+
+    // Drawer
+    $("plan-empty").hidden = items.length > 0;
+    $("plan-body").hidden = items.length === 0;
+    if (!items.length) return;
+
+    $("s-count").textContent = String(items.length);
+    const months = (hi / 4.35).toFixed(1).replace(/\.0$/, "");
+    $("s-weeks").textContent = `${range(lo, hi)} wk`;
+    $("s-weeks").title = `About ${months} months at the upper estimate`;
+    const covered = new Set(items.flatMap((t) => t.roles));
+    $("s-roles").innerHTML = Object.keys(data.roles)
+      .map((r) => `<span class="role${covered.has(r) ? " on" : ""}" title="${data.roles[r]}${covered.has(r) ? "" : " (not covered)"}">${r}</span>`)
+      .join("");
+
+    const notes: string[] = [];
+    const inPlan = new Set(list);
+    const pairs = data.connections.filter((c) => inPlan.has(c.a) && inPlan.has(c.b));
+    for (const c of pairs.filter((c) => c.kind === "alternative")) {
+      notes.push(`<span class="w"></span><b>${esc(bySlug.get(c.a)!.title)}</b> and <b>${esc(bySlug.get(c.b)!.title)}</b> fill the same roadmap slot. You probably need only one.`);
+    }
+    if (items.length < 5) notes.push(`The roadmap suggests <b>5–7 projects</b>. Add ${plural(5 - items.length, "more")} for a well-rounded portfolio.`);
+    if (items.length > 7) notes.push(`<b>${items.length} projects</b> is more than the roadmap's 5–7. Finished beats many, so consider trimming.`);
+    if (hi > 26) notes.push(`At the upper estimate this is <b>about ${months} months</b> of building, longer than the 6-month roadmap.`);
+    for (const c of pairs.filter((c) => c.kind === "builds-on")) {
+      notes.push(`<b>${esc(bySlug.get(c.a)!.title)}</b> connects to <b>${esc(bySlug.get(c.b)!.title)}</b>. ${esc(c.why)}`);
+    }
+    $("plan-notes").innerHTML = notes.map((n) => `<li${n.startsWith('<span class="w">') ? ' class="warn"' : ""}>${n}</li>`).join("");
+
+    let a = 0, b = 0;
+    $("plan-list").innerHTML = items
+      .map((t, i) => {
+        const start = `${range(a + 1, b + 1)}`;
+        a += t.weeks[0]; b += t.weeks[1];
+        return `<li data-c="${t.cat}">
+          <a href="${t.href}">${esc(t.title)}</a>
+          <span class="when">${range(t.weeks[0], t.weeks[1])} weeks, starting week ${start}</span>
+          <span class="ctrl">
+            <button type="button" data-move="-1" data-slug="${t.slug}" aria-label="Move ${esc(t.title)} earlier" ${i === 0 ? "disabled" : ""}>${arrow("up")}</button>
+            <button type="button" data-move="1" data-slug="${t.slug}" aria-label="Move ${esc(t.title)} later" ${i === items.length - 1 ? "disabled" : ""}>${arrow("down")}</button>
+            <button type="button" data-remove="${t.slug}" aria-label="Remove ${esc(t.title)}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m3.5 3.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          </span>
+        </li>`;
+      })
+      .join("");
+  }
+
+  $("tray-open").addEventListener("click", () => drawer.showModal());
+  document.addEventListener("click", (e) => {
+    const el = e.target as Element;
+    if (el.closest("[data-open-plan]")) drawer.showModal();
+  });
+  drawer.addEventListener("click", (e) => {
+    const el = e.target as Element;
+    if (e.target === drawer || el.closest("[data-close]")) return drawer.close();
+    const move = el.closest<HTMLButtonElement>("[data-move]");
+    if (move) {
+      plan.move(move.dataset.slug!, Number(move.dataset.move));
+      requestAnimationFrame(() => (drawer.querySelector<HTMLButtonElement>(`[data-move="${move.dataset.move}"][data-slug="${move.dataset.slug}"]:not(:disabled)`) ?? drawer.querySelector<HTMLButtonElement>(`[data-remove="${move.dataset.slug}"]`))?.focus());
+      return;
+    }
+    const rm = el.closest<HTMLButtonElement>("[data-remove]");
+    if (rm) { plan.toggle(rm.dataset.remove!); return; }
+  });
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("[data-roadmap-picks]")) return;
+    const picks = data.topics.filter((t) => t.core).map((t) => t.slug);
+    const added = picks.filter((s) => !plan.has(s)).length;
+    plan.set([...plan.get(), ...picks]);
+    toast(added ? `Added ${plural(added, "roadmap pick")}` : "All roadmap picks are already in your plan");
+  });
+  $("copy-plan").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(plan.shareUrl());
+      toast("Share link copied");
+    } catch {
+      prompt("Copy this link:", plan.shareUrl());
+    }
+  });
+  $("clear-plan").addEventListener("click", () => {
+    const before = plan.get();
+    plan.set([]);
+    toast(`Cleared ${plural(before.length, "project")}`);
+  });
+
+  const loadedShared = plan.init(data.topics.map((t) => t.slug));
+  bindPlanToggles();
+  plan.subscribe(render);
+  if (loadedShared && plan.get().length) {
+    toast(`Loaded a shared plan with ${plural(plan.get().length, "project")}`);
+  }
+</script>

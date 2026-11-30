@@ -1,7 +1,9 @@
 ---
 import { getEntry, render } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { categoryOf, levelName, projectHref, ROLE_NAMES, topicsIn, type Topic } from "../lib/catalog";
+import PlanToggle from "./PlanToggle.astro";
+import { categoryOf, levelName, projectHref, ROLE_NAMES, topics, topicsIn, type Topic } from "../lib/catalog";
+import { connectionsOf } from "../data/connections";
 
 interface Props {
   topic: Topic;
@@ -22,122 +24,158 @@ const prev = siblings[i - 1];
 const next = siblings[i + 1];
 const base = projectHref(topic);
 const title = view === "guide" ? topic.title : `${topic.title}: draft README`;
+const links = connectionsOf(topic.slug).map((c) => ({ ...c, t: topics.find((t) => t.slug === c.other)! }));
 ---
 
 <Base title={title} description={topic.what} section="projects">
-  <header class="page-head">
-    <div class="wrap">
+  <div class="progress" data-c={topic.cat} aria-hidden="true"><span id="progress-bar"></span></div>
+
+  <main id="content" tabindex="-1" data-c={topic.cat}>
+    <header class="head wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/">Projects</a><span aria-hidden="true">/</span>
-        <a href={`/#${category.id}`}>{category.name}</a>
+        <a href="/">Projects</a>
+        <span aria-hidden="true">/</span>
+        <a href={`/#cat-${category.id}`} class="crumb-cat"><span class="dot"></span>{category.name}</a>
       </nav>
       <h1>{topic.title}</h1>
       <p class="lede">{topic.what}</p>
-      <div class="meta">
-        <span class="badge">{levelName(topic.level)}</span>
-        <span>{topic.roles.map((r) => ROLE_NAMES[r]).join(" · ")}</span>
-        <span aria-hidden="true">·</span>
-        <span>{topic.weeks} weeks</span>
-        {topic.core && <span class="badge core">Roadmap core pick</span>}
+      <div class="head-row">
+        <dl class="facts">
+          <div><dt>Level</dt><dd>{levelName(topic.level)}</dd></div>
+          <div><dt>Time</dt><dd>{topic.weeks} weeks</dd></div>
+          <div><dt>Roles</dt><dd>{topic.roles.map((r) => ROLE_NAMES[r]).join(", ")}</dd></div>
+          {topic.core && <div><dt>Roadmap</dt><dd class="pick">Core pick</dd></div>}
+        </dl>
+        <PlanToggle slug={topic.slug} title={topic.title} />
       </div>
       <nav class="tabs" aria-label="Project documents">
         <a href={base} aria-current={view === "guide" ? "page" : undefined}>Build guide</a>
         <a href={`${base}readme/`} aria-current={view === "readme" ? "page" : undefined}>Draft README</a>
       </nav>
-    </div>
-  </header>
+    </header>
 
-  <div class="wrap doc-layout">
-    <main id="content" tabindex="-1">
-      {view === "readme" && (
-        <p class="draft-note">
-          This is the README to publish with the project repo. Empty table cells and image placeholders get filled in
-          with real results once the project is built.
-        </p>
-      )}
-      <article class:list={["prose", { guide: view === "guide" }]}>
-        <Content />
-      </article>
-
-      <nav class="pager" aria-label="More in this category">
-        {prev ? (
-          <a href={projectHref(prev)} class="prev"><span>Previous</span>{prev.title}</a>
-        ) : <span />}
-        {next && (
-          <a href={projectHref(next)} class="next"><span>Next</span>{next.title}</a>
+    <div class="wrap layout">
+      <div class="body">
+        {view === "readme" && (
+          <p class="draft-note">
+            This is the README to publish with the project repo. Empty table cells and image placeholders get filled in
+            with real results once the project is built.
+          </p>
         )}
-      </nav>
-    </main>
+        <article class:list={["prose", { guide: view === "guide" }]} id="article">
+          <Content />
+        </article>
 
-    <aside class="side" aria-label="Project summary">
-      {toc.length > 0 && (
-        <nav class="toc" aria-labelledby="toc-h">
-          <h2 id="toc-h">On this page</h2>
-          <ul>
-            {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
-          </ul>
+        <nav class="pager" aria-label={`More in ${category.name}`}>
+          {prev ? <a href={projectHref(prev)} class="prev"><span>Previous in {category.name}</span>{prev.title}</a> : <span />}
+          {next && <a href={projectHref(next)} class="next"><span>Next in {category.name}</span>{next.title}</a>}
         </nav>
-      )}
-      <div class="facts">
-        <h2>Open-source angle</h2>
-        <p>{topic.oss}</p>
-        <h2>Stack</h2>
-        <ul class="tags">{topic.tags.map((t) => <li>{t}</li>)}</ul>
       </div>
-    </aside>
-  </div>
+
+      <aside class="side" aria-label="About this project">
+        {toc.length > 0 && (
+          <nav class="toc" aria-labelledby="toc-h">
+            <h2 id="toc-h">On this page</h2>
+            <ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+          </nav>
+        )}
+        {links.length > 0 && (
+          <section class="links" aria-labelledby="links-h">
+            <h2 id="links-h">Connects to</h2>
+            <ul>
+              {links.map((l) => (
+                <li data-c={l.t.cat}>
+                  <a href={projectHref(l.t)}><span class="dot"></span>{l.t.title}</a>
+                  <p><span class="kind">{l.kind === "alternative" ? "Alternative pick." : ""}</span> {l.why}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section class="oss" aria-labelledby="oss-h">
+          <h2 id="oss-h">Open-source angle</h2>
+          <p>{topic.oss}</p>
+          <h2>Stack</h2>
+          <p class="stack">{topic.tags.join(", ")}</p>
+        </section>
+      </aside>
+    </div>
+  </main>
 </Base>
 
 <style>
-  .tabs { display: flex; gap: 4px; margin: 24px 0 -25px; }
-  .tabs a {
-    padding: 10px 14px; color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500;
-    border-bottom: 2px solid transparent;
-  }
-  .tabs a:hover { color: var(--text); }
-  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 35; pointer-events: none; }
+  .progress span { display: block; height: 100%; background: var(--c); transform-origin: left; transform: scaleX(0); }
 
-  .doc-layout { display: grid; gap: 32px; padding-block: 32px 64px; }
-  @media (min-width: 1024px) {
-    .doc-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 56px; align-items: start; }
-    .side { position: sticky; top: 80px; max-height: calc(100dvh - 96px); overflow-y: auto; order: 2; }
+  .head { padding-top: 36px; }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { color: var(--ink); text-decoration: underline; }
+  .crumb-cat { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 560; }
+  h1 { margin: 0; max-width: 18ch; font-size: clamp(38px, 6vw, 68px); font-weight: 760; line-height: 1; letter-spacing: -0.032em; font-variation-settings: "opsz" 96; text-wrap: balance; }
+  .lede { margin: 18px 0 0; max-width: 40em; font: 20px/1.55 var(--serif); color: var(--muted); }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 28px; padding-top: 18px; border-top: 2px solid var(--c); }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; }
+  .facts dt { font-size: 13px; color: var(--faint); }
+  .facts dd { margin: 2px 0 0; font-weight: 600; }
+  .facts .pick { color: var(--c); }
+  .tabs { display: flex; gap: 6px; margin-top: 28px; border-bottom: 1px solid var(--line); }
+  .tabs a { position: relative; padding: 10px 2px; margin-right: 18px; color: var(--muted); text-decoration: none; font-weight: 560; }
+  .tabs a:hover { color: var(--ink); }
+  .tabs a[aria-current="page"] { color: var(--ink); }
+  .tabs a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--c); }
+
+  .layout { display: grid; gap: 40px; padding-block: 36px 72px; }
+  @media (min-width: 1060px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 290px; gap: 64px; align-items: start; }
+    .side { position: sticky; top: 84px; max-height: calc(100dvh - 104px); overflow-y: auto; scrollbar-width: thin; }
   }
-  @media (max-width: 1023px) { .toc { display: none; } }
-  main { min-width: 0; }
+  @media (max-width: 1059px) { .toc { display: none; } }
+  .body { min-width: 0; }
 
   .prose.guide > :global(h1:first-child),
   .prose.guide > :global(h1:first-child + p) { display: none; }
-  .prose.guide > :global(h1:first-child + p + p) { font-size: 17px; }
+  .prose.guide > :global(h1:first-child + p + p) { font-size: 20px; line-height: 1.6; }
+  .draft-note { margin: 0 0 28px; padding: 12px 16px; max-width: 700px; border-radius: var(--r-md); background: var(--surface); border: 1px dashed var(--line-strong); font: 15.5px/1.5 var(--serif); color: var(--muted); }
 
-  .draft-note { margin: 0 0 24px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; max-width: 760px; }
+  .side { display: flex; flex-direction: column; gap: 28px; font-size: 14.5px; }
+  .side h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: var(--ink); }
+  .toc ul { list-style: none; margin: 0; padding: 0; }
+  .toc a { display: block; padding: 5px 0 5px 14px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); transition: color 150ms ease, border-color 150ms ease; }
+  .toc a:hover { color: var(--ink); }
+  .toc a.active { color: var(--ink); border-left-color: var(--c); font-weight: 560; }
+  .links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .links a { display: inline-flex; align-items: center; gap: 8px; font-weight: 620; text-decoration: none; }
+  .links a:hover { text-decoration: underline; text-decoration-color: var(--c); }
+  .links p { margin: 3px 0 0 17px; font: 14.5px/1.45 var(--serif); color: var(--muted); }
+  .links .kind { font-family: var(--display); font-weight: 600; color: var(--ink); }
+  .oss p { margin: 0 0 18px; font: 15px/1.5 var(--serif); color: var(--muted); }
+  .oss .stack { font-family: var(--display); font-size: 14px; }
 
-  .side { display: flex; flex-direction: column; gap: 24px; font-size: 14px; }
-  .side h2 { font-size: 13px; margin: 0 0 8px; }
-  .toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
-  .toc a { display: block; padding: 4px 12px; color: var(--muted); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
-  .toc a:hover { color: var(--text); }
-  .toc a.active { color: var(--text); border-left-color: var(--accent); font-weight: 500; }
-  .facts { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .facts p { margin: 0 0 16px; color: var(--muted); }
-  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tags li { font: 12px var(--mono); background: var(--chip-bg); color: var(--muted); padding: 2px 7px; border-radius: 6px; }
-
-  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 48px; max-width: 760px; }
-  .pager a {
-    display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--border);
-    border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600;
-  }
-  .pager a:hover { border-color: var(--border-strong); }
-  .pager a span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 56px; max-width: 700px; }
+  .pager a { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); text-decoration: none; font-weight: 640; font-size: 17px; letter-spacing: -0.01em; transition: border-color 150ms ease; }
+  .pager a:hover { border-color: var(--c); }
+  .pager a span { font-size: 13px; color: var(--faint); font-weight: 500; letter-spacing: 0; }
   .pager .next { grid-column: 2; text-align: right; }
-  @media (max-width: 520px) { .pager { grid-template-columns: 1fr; } .pager .next { grid-column: 1; } }
+  @media (max-width: 560px) { .pager { grid-template-columns: 1fr; } .pager .next { grid-column: 1; } }
 </style>
 
 <script>
-  // Highlight the section currently in view in "On this page".
-  const links = new Map(
-    [...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]),
-  );
+  // Reading progress, and the "On this page" item for the section in view.
+  const bar = document.getElementById("progress-bar")!;
+  const article = document.getElementById("article")!;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const r = article.getBoundingClientRect();
+    const total = r.height - innerHeight * 0.6;
+    const p = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
+    bar.style.transform = `scaleX(${p})`;
+  }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
   if (links.size) {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -147,11 +185,8 @@ const title = view === "guide" ? topic.title : `${topic.title}: draft README`;
           links.get(e.target.id)?.classList.add("active");
         }
       },
-      { rootMargin: "-80px 0px -70% 0px" },
+      { rootMargin: "-90px 0px -70% 0px" },
     );
-    links.forEach((_, id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    links.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
   }
 </script>

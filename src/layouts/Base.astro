@@ -1,5 +1,8 @@
 ---
 import "../styles/global.css";
+import PlanTray from "../components/PlanTray.astro";
+import SearchPalette from "../components/SearchPalette.astro";
+import { categories } from "../lib/catalog";
 
 interface Props {
   title: string;
@@ -8,13 +11,17 @@ interface Props {
 }
 
 const { title, description, section } = Astro.props;
-const fullTitle = title === "Portfolio Hub" ? title : `${title} · Portfolio Hub`;
+const fullTitle = title === "Portfolio Hub" ? title : `${title} | Portfolio Hub`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
   { id: "projects", href: "/", label: "Projects" },
   { id: "roadmap", href: "/roadmap/", label: "Roadmap" },
   { id: "templates", href: "/templates/", label: "Templates" },
 ] as const;
+const mark = categories.map((c, i) => {
+  const a = (i / categories.length) * Math.PI * 2 - Math.PI / 2;
+  return { id: c.id, x: 10 + Math.cos(a) * 7, y: 10 + Math.sin(a) * 7 };
+});
 ---
 
 <!doctype html>
@@ -30,8 +37,8 @@ const nav = [
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c121b" media="(prefers-color-scheme: dark)" />
     <script is:inline>
       try {
         const t = localStorage.getItem("theme");
@@ -43,11 +50,23 @@ const nav = [
     <a class="skip" href="#content">Skip to content</a>
     <header class="sitebar">
       <div class="wrap">
-        <a class="brand" href="/">Portfolio Hub</a>
+        <a class="brand" href="/">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            {mark.map((m) => <circle cx={m.x} cy={m.y} r="2.3" data-c={m.id} style="fill: var(--c)" />)}
+          </svg>
+          Portfolio Hub
+        </a>
         <nav class="sitenav" aria-label="Site">
           {nav.map((n) => <a href={n.href} aria-current={section === n.id ? "page" : undefined}>{n.label}</a>)}
         </nav>
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch color theme">Theme</button>
+        <button type="button" class="search-trigger" data-open-search aria-label="Search projects and templates">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6" fill="none" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          <span class="label">Search</span>
+          <kbd>/</kbd>
+        </button>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14Z" fill="currentColor" /><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" fill="none" /></svg>
+        </button>
       </div>
     </header>
 
@@ -56,22 +75,27 @@ const nav = [
     <footer class="sitefoot">
       <div class="wrap">
         <p>31 open-source-first project guides for Data Science and AI/ML Engineering.</p>
+        <p>Press <kbd>/</kbd> to search.</p>
       </div>
     </footer>
+
+    <PlanTray />
+    <SearchPalette />
 
     <script is:inline>
       (() => {
         const btn = document.getElementById("theme-toggle");
         const root = document.documentElement;
-        const current = () => root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        const label = () => { btn.textContent = current() === "dark" ? "Light mode" : "Dark mode"; };
+        const mq = matchMedia("(prefers-color-scheme: dark)");
+        const current = () => root.dataset.theme || (mq.matches ? "dark" : "light");
+        const label = () => btn.setAttribute("aria-label", current() === "dark" ? "Switch to light theme" : "Switch to dark theme");
         label();
         btn.addEventListener("click", () => {
           root.dataset.theme = current() === "dark" ? "light" : "dark";
           try { localStorage.setItem("theme", root.dataset.theme); } catch {}
           label();
         });
-        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", label);
+        mq.addEventListener("change", label);
       })();
     </script>
   </body>
