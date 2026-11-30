@@ -1,0 +1,19 @@
+---
+import DocPage from "../../components/DocPage.astro";
+import { TEMPLATES } from "../../lib/catalog";
+import { templateSlug } from "../../lib/routes.mjs";
+
+export function getStaticPaths() {
+  return TEMPLATES.map((t) => ({ params: { name: templateSlug(t.file) }, props: { t } }));
+}
+
+const { t } = Astro.props as { t: (typeof TEMPLATES)[number] };
+---
+
+<DocPage
+  id={`_templates/${t.file}`}
+  title={t.name}
+  description={t.desc}
+  section="templates"
+  crumbs={[{ href: "/templates/", label: "Templates" }]}
+/>

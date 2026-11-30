@@ -1,0 +1,12 @@
+---
+import ProjectPage from "../../../../components/ProjectPage.astro";
+import { topics, type Topic } from "../../../../lib/catalog";
+
+export function getStaticPaths() {
+  return topics.map((topic) => ({ params: { cat: topic.cat, slug: topic.slug }, props: { topic } }));
+}
+
+const { topic } = Astro.props as { topic: Topic };
+---
+
+<ProjectPage topic={topic} view="guide" />

@@ -1,0 +1,157 @@
+---
+import { getEntry, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { categoryOf, levelName, projectHref, ROLE_NAMES, topicsIn, type Topic } from "../lib/catalog";
+
+interface Props {
+  topic: Topic;
+  view: "guide" | "readme";
+}
+
+const { topic, view } = Astro.props;
+const category = categoryOf(topic.cat);
+const file = view === "guide" ? "GUIDELINE.md" : "README.md";
+const entry = await getEntry("docs", `${topic.cat}/${topic.slug}/${file}`);
+if (!entry) throw new Error(`Missing ${topic.cat}/${topic.slug}/${file}`);
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 2);
+
+const siblings = topicsIn(topic.cat);
+const i = siblings.findIndex((t) => t.slug === topic.slug);
+const prev = siblings[i - 1];
+const next = siblings[i + 1];
+const base = projectHref(topic);
+const title = view === "guide" ? topic.title : `${topic.title}: draft README`;
+---
+
+<Base title={title} description={topic.what} section="projects">
+  <header class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Projects</a><span aria-hidden="true">/</span>
+        <a href={`/#${category.id}`}>{category.name}</a>
+      </nav>
+      <h1>{topic.title}</h1>
+      <p class="lede">{topic.what}</p>
+      <div class="meta">
+        <span class="badge">{levelName(topic.level)}</span>
+        <span>{topic.roles.map((r) => ROLE_NAMES[r]).join(" · ")}</span>
+        <span aria-hidden="true">·</span>
+        <span>{topic.weeks} weeks</span>
+        {topic.core && <span class="badge core">Roadmap core pick</span>}
+      </div>
+      <nav class="tabs" aria-label="Project documents">
+        <a href={base} aria-current={view === "guide" ? "page" : undefined}>Build guide</a>
+        <a href={`${base}readme/`} aria-current={view === "readme" ? "page" : undefined}>Draft README</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap doc-layout">
+    <main id="content" tabindex="-1">
+      {view === "readme" && (
+        <p class="draft-note">
+          This is the README to publish with the project repo. Empty table cells and image placeholders get filled in
+          with real results once the project is built.
+        </p>
+      )}
+      <article class:list={["prose", { guide: view === "guide" }]}>
+        <Content />
+      </article>
+
+      <nav class="pager" aria-label="More in this category">
+        {prev ? (
+          <a href={projectHref(prev)} class="prev"><span>Previous</span>{prev.title}</a>
+        ) : <span />}
+        {next && (
+          <a href={projectHref(next)} class="next"><span>Next</span>{next.title}</a>
+        )}
+      </nav>
+    </main>
+
+    <aside class="side" aria-label="Project summary">
+      {toc.length > 0 && (
+        <nav class="toc" aria-labelledby="toc-h">
+          <h2 id="toc-h">On this page</h2>
+          <ul>
+            {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ul>
+        </nav>
+      )}
+      <div class="facts">
+        <h2>Open-source angle</h2>
+        <p>{topic.oss}</p>
+        <h2>Stack</h2>
+        <ul class="tags">{topic.tags.map((t) => <li>{t}</li>)}</ul>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .tabs { display: flex; gap: 4px; margin: 24px 0 -25px; }
+  .tabs a {
+    padding: 10px 14px; color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500;
+    border-bottom: 2px solid transparent;
+  }
+  .tabs a:hover { color: var(--text); }
+  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .doc-layout { display: grid; gap: 32px; padding-block: 32px 64px; }
+  @media (min-width: 1024px) {
+    .doc-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 56px; align-items: start; }
+    .side { position: sticky; top: 80px; max-height: calc(100dvh - 96px); overflow-y: auto; order: 2; }
+  }
+  @media (max-width: 1023px) { .toc { display: none; } }
+  main { min-width: 0; }
+
+  .prose.guide > :global(h1:first-child),
+  .prose.guide > :global(h1:first-child + p) { display: none; }
+  .prose.guide > :global(h1:first-child + p + p) { font-size: 17px; }
+
+  .draft-note { margin: 0 0 24px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; max-width: 760px; }
+
+  .side { display: flex; flex-direction: column; gap: 24px; font-size: 14px; }
+  .side h2 { font-size: 13px; margin: 0 0 8px; }
+  .toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+  .toc a { display: block; padding: 4px 12px; color: var(--muted); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
+  .toc a:hover { color: var(--text); }
+  .toc a.active { color: var(--text); border-left-color: var(--accent); font-weight: 500; }
+  .facts { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .facts p { margin: 0 0 16px; color: var(--muted); }
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags li { font: 12px var(--mono); background: var(--chip-bg); color: var(--muted); padding: 2px 7px; border-radius: 6px; }
+
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 48px; max-width: 760px; }
+  .pager a {
+    display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600;
+  }
+  .pager a:hover { border-color: var(--border-strong); }
+  .pager a span { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .pager .next { grid-column: 2; text-align: right; }
+  @media (max-width: 520px) { .pager { grid-template-columns: 1fr; } .pager .next { grid-column: 1; } }
+</style>
+
+<script>
+  // Highlight the section currently in view in "On this page".
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]),
+  );
+  if (links.size) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          links.forEach((a) => a.classList.remove("active"));
+          links.get(e.target.id)?.classList.add("active");
+        }
+      },
+      { rootMargin: "-80px 0px -70% 0px" },
+    );
+    links.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+</script>

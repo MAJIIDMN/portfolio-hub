@@ -1,0 +1,36 @@
+---
+import { getEntry, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  description: string;
+  section: "roadmap" | "templates";
+  crumbs?: { href: string; label: string }[];
+}
+
+const { id, title, description, section, crumbs = [] } = Astro.props;
+const entry = await getEntry("docs", id);
+if (!entry) throw new Error(`Missing ${id}`);
+const { Content } = await render(entry);
+---
+
+<Base title={title} description={description} section={section}>
+  <div class="wrap doc">
+    {crumbs.length > 0 && (
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {crumbs.map((c) => <><a href={c.href}>{c.label}</a><span aria-hidden="true">/</span></>)}
+      </nav>
+    )}
+    <main id="content" tabindex="-1">
+      <article class="prose"><Content /></article>
+      <slot />
+    </main>
+  </div>
+</Base>
+
+<style>
+  .doc { padding-block: 36px 64px; }
+  .doc :global(.prose h1) { font-size: clamp(26px, 4vw, 34px); }
+</style>
