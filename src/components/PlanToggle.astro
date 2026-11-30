@@ -1,0 +1,9 @@
+---
+interface Props { slug: string; title: string; compact?: boolean }
+const { slug, title, compact = false } = Astro.props;
+---
+
+<button type="button" class="plan-toggle" data-plan-toggle={slug} aria-pressed="false" aria-label={compact ? `Add ${title} to plan` : undefined}>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" /></svg>
+  {!compact && <span data-label>Add to plan</span>}
+</button>

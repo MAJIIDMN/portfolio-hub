@@ -30,3 +30,24 @@ export const TEMPLATES = [
   { file: "OPEN_SOURCE_PLAYBOOK.md", name: "Open-Source Playbook", desc: "Licensing, releasing and contributing upstream." },
   { file: "CV_BULLETS.md", name: "CV Bullets", desc: "Quantified CV bullets and interview questions." },
 ];
+
+/** "3–4" -> [3, 4]; "4" -> [4, 4] */
+export function weeksRange(weeks: string): [number, number] {
+  const nums = weeks.split(/[–-]/).map((n) => Number(n.trim()));
+  return [nums[0], nums[nums.length - 1]];
+}
+
+/** Compact project data the client scripts need (plan tray, search). */
+export const clientTopics = topics.map((t) => ({
+  slug: t.slug,
+  cat: t.cat,
+  title: t.title,
+  what: t.what,
+  level: t.level,
+  roles: t.roles,
+  weeks: weeksRange(t.weeks),
+  core: !!t.core,
+  tags: t.tags,
+  href: projectHref(t),
+}));
+export type ClientTopic = (typeof clientTopics)[number];
