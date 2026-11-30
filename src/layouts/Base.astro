@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import PlanTray from "../components/PlanTray.astro";
 import SearchPalette from "../components/SearchPalette.astro";
+import { ClientRouter } from "astro:transitions";
 import { categories } from "../lib/catalog";
 
 interface Props {
@@ -45,10 +46,11 @@ const mark = categories.map((c, i) => {
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
       } catch {}
     </script>
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
-    <header class="sitebar">
+    <header class="sitebar" transition:persist="sitebar">
       <div class="wrap">
         <a class="brand" href="/">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -57,7 +59,7 @@ const mark = categories.map((c, i) => {
           Portfolio Hub
         </a>
         <nav class="sitenav" aria-label="Site">
-          {nav.map((n) => <a href={n.href} aria-current={section === n.id ? "page" : undefined}>{n.label}</a>)}
+          {nav.map((n) => <a href={n.href} data-nav={n.id} aria-current={section === n.id ? "page" : undefined}>{n.label}</a>)}
         </nav>
         <button type="button" class="search-trigger" data-open-search aria-label="Search projects and templates">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6" fill="none" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -82,21 +84,47 @@ const mark = categories.map((c, i) => {
     <PlanTray />
     <SearchPalette />
 
-    <script is:inline>
-      (() => {
-        const btn = document.getElementById("theme-toggle");
-        const root = document.documentElement;
-        const mq = matchMedia("(prefers-color-scheme: dark)");
-        const current = () => root.dataset.theme || (mq.matches ? "dark" : "light");
-        const label = () => btn.setAttribute("aria-label", current() === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    <script>
+      import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
+
+      const root = document.documentElement;
+      const btn = document.getElementById("theme-toggle")!;
+      const mq = matchMedia("(prefers-color-scheme: dark)");
+      const stored = () => { try { const t = localStorage.getItem("theme"); return t === "light" || t === "dark" ? t : ""; } catch { return ""; } };
+      const current = () => root.dataset.theme || (mq.matches ? "dark" : "light");
+      const label = () => btn.setAttribute("aria-label", current() === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      label();
+      btn.addEventListener("click", () => {
+        root.dataset.theme = current() === "dark" ? "light" : "dark";
+        try { localStorage.setItem("theme", root.dataset.theme); } catch {}
         label();
-        btn.addEventListener("click", () => {
-          root.dataset.theme = current() === "dark" ? "light" : "dark";
-          try { localStorage.setItem("theme", root.dataset.theme); } catch {}
-          label();
-        });
-        mq.addEventListener("change", label);
-      })();
+      });
+      mq.addEventListener("change", label);
+
+      // Tabs slide in their nav order: moving right slides the page left, and back again.
+      // Project pages count as the Projects tab and template pages as Templates.
+      const tabs = ["projects", "roadmap", "templates"];
+      const tabOf = (path: string) => (path.startsWith("/roadmap") ? 1 : path.startsWith("/templates") ? 2 : 0);
+      let dir = "";
+      let next = tabOf(location.pathname);
+      document.addEventListener("astro:before-preparation", (e) => {
+        const ev = e as TransitionBeforePreparationEvent;
+        const from = tabOf(ev.from.pathname);
+        next = tabOf(ev.to.pathname);
+        dir = next === from ? "" : next > from ? "forward" : "back";
+      });
+      // The swap replaces <html>'s attributes, so the theme and direction are set again after it.
+      document.addEventListener("astro:after-swap", () => {
+        const t = stored();
+        if (t) root.dataset.theme = t;
+        if (dir) root.dataset.navDir = dir;
+        else delete root.dataset.navDir;
+        for (const a of document.querySelectorAll<HTMLAnchorElement>(".sitenav [data-nav]")) {
+          if (a.dataset.nav === tabs[next]) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        }
+        label();
+      });
     </script>
   </body>
 </html>

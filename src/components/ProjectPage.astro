@@ -161,32 +161,37 @@ const links = connectionsOf(topic.slug).map((c) => ({ ...c, t: topics.find((t) =
 </style>
 
 <script>
-  // Reading progress, and the "On this page" item for the section in view.
-  const bar = document.getElementById("progress-bar")!;
-  const article = document.getElementById("article")!;
-  let ticking = false;
-  function update() {
-    ticking = false;
-    const r = article.getBoundingClientRect();
-    const total = r.height - innerHeight * 0.6;
-    const p = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
-    bar.style.transform = `scaleX(${p})`;
-  }
-  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
+  import { onPage } from "../scripts/page";
 
-  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
-  if (links.size) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          links.forEach((a) => a.classList.remove("active"));
-          links.get(e.target.id)?.classList.add("active");
-        }
-      },
-      { rootMargin: "-90px 0px -70% 0px" },
-    );
-    links.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
-  }
+  onPage(() => !!document.getElementById("article"), (signal, cleanup) => {
+    // Reading progress, and the "On this page" item for the section in view.
+    const bar = document.getElementById("progress-bar")!;
+    const article = document.getElementById("article")!;
+    let ticking = false;
+    function update() {
+      ticking = false;
+      const r = article.getBoundingClientRect();
+      const total = r.height - innerHeight * 0.6;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
+      bar.style.transform = `scaleX(${p})`;
+    }
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true, signal });
+    update();
+
+    const links = new Map([...document.querySelectorAll<HTMLAnchorElement>(".toc a")].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+    if (links.size) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            links.forEach((a) => a.classList.remove("active"));
+            links.get(e.target.id)?.classList.add("active");
+          }
+        },
+        { rootMargin: "-90px 0px -70% 0px" },
+      );
+      links.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
+      cleanup(() => observer.disconnect());
+    }
+  });
 </script>

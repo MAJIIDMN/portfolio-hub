@@ -44,7 +44,7 @@ const chevron = `<svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4" stroke="current
   description="Shared templates used in every portfolio project, from the PRD and experiment log to the case study and CV bullets."
   section="templates"
 >
-  <main id="content" tabindex="-1" class="wrap page">
+  <main id="content" tabindex="-1" class="wrap page tpl-page">
     <h1>Templates for every stage of a project</h1>
     <p class="lede">Copy them into a project repo and fill them in as you go. Open a row to see what a template asks for before you read it in full.</p>
 
@@ -106,16 +106,20 @@ const chevron = `<svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4" stroke="current
 </style>
 
 <script>
-  const arch = document.getElementById("arch")!;
-  const groups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
-  const btn = document.getElementById("toggle-all") as HTMLButtonElement;
-  const sync = () => { btn.textContent = groups.every((g) => g.open) ? "Collapse all" : "Expand all"; };
-  arch.addEventListener("toggle", sync, true);
-  btn.addEventListener("click", () => {
-    const open = !groups.every((g) => g.open);
-    groups.forEach((g) => (g.open = open));
-    if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
+  import { onPage } from "../../scripts/page";
+
+  onPage(() => !!document.querySelector(".tpl-page"), () => {
+    const arch = document.getElementById("arch")!;
+    const groups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
+    const btn = document.getElementById("toggle-all") as HTMLButtonElement;
+    const sync = () => { btn.textContent = groups.every((g) => g.open) ? "Collapse all" : "Expand all"; };
+    arch.addEventListener("toggle", sync, true);
+    btn.addEventListener("click", () => {
+      const open = !groups.every((g) => g.open);
+      groups.forEach((g) => (g.open = open));
+      if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
+      sync();
+    });
     sync();
   });
-  sync();
 </script>

@@ -257,3 +257,26 @@ details[open] > summary .chev { transform: rotate(90deg); }
   .arch-rhead { grid-template-columns: 1fr; }
   .arch-cols { flex-wrap: wrap; gap: 4px 12px; }
 }
+
+/*
+  Page transitions (Astro client router). The bar and the plan tray keep their place while
+  the page under them slides: left when moving right through the tabs, right when moving
+  back. Other navigations crossfade. The active tab pill glides between tabs.
+*/
+.sitebar { view-transition-name: sitebar; }
+.tray { view-transition-name: plan-tray; }
+.sitenav a[aria-current="page"] { view-transition-name: nav-pill; }
+::view-transition-group(nav-pill) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); }
+@keyframes page-out-left { to { transform: translateX(-100%); } }
+@keyframes page-in-right { from { transform: translateX(100%); } }
+@keyframes page-out-right { to { transform: translateX(100%); } }
+@keyframes page-in-left { from { transform: translateX(-100%); } }
+html[data-nav-dir]::view-transition-old(root),
+html[data-nav-dir]::view-transition-new(root) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); animation-fill-mode: both; mix-blend-mode: normal; }
+html[data-nav-dir="forward"]::view-transition-old(root) { animation-name: page-out-left; }
+html[data-nav-dir="forward"]::view-transition-new(root) { animation-name: page-in-right; }
+html[data-nav-dir="back"]::view-transition-old(root) { animation-name: page-out-right; }
+html[data-nav-dir="back"]::view-transition-new(root) { animation-name: page-in-left; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

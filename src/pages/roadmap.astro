@@ -215,74 +215,80 @@ const titleOf = (slug: string) => topics.find((t) => t.slug === slug)!.title;
 
 <script>
   import { plan } from "../scripts/plan";
+  import { onPage } from "../scripts/page";
 
-  // "Add these projects" on a month card.
-  document.addEventListener("click", (e) => {
-    const b = (e.target as Element).closest<HTMLButtonElement>("[data-plan-add]");
-    if (!b) return;
-    const slugs = b.dataset.planAdd!.split(",");
-    plan.set([...plan.get(), ...slugs]);
-    b.textContent = "Added to plan";
-    b.disabled = true;
-  });
+  onPage(() => !!document.getElementById("road"), (signal, cleanup) => {
 
-  const road = document.getElementById("road")!;
-  const svg = document.getElementById("road-svg") as unknown as SVGSVGElement;
-  const base = document.getElementById("road-base") as unknown as SVGPathElement;
-  const lane = document.getElementById("road-lane") as unknown as SVGPathElement;
-  const done = document.getElementById("road-done") as unknown as SVGPathElement;
-  const traveler = document.getElementById("traveler")!;
-  const stops = [...road.querySelectorAll<HTMLElement>("[data-stop]")];
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  let total = 0;
-  let samples: { len: number; x: number; y: number }[] = [];
-  let stopY: number[] = [];
-
-  // Draw the road through the stop markers: a smooth curve that swings toward each month card.
-  function layout() {
-    const box = road.getBoundingClientRect();
-    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
-    const pts = stops.map((s) => {
-      const d = s.querySelector(".stop-dot")!.getBoundingClientRect();
-      return { x: d.left + d.width / 2 - box.left, y: d.top + d.height / 2 - box.top };
+    // "Add these projects" on a month card.
+    document.getElementById("content")!.addEventListener("click", (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>("[data-plan-add]");
+      if (!b) return;
+      const slugs = b.dataset.planAdd!.split(",");
+      plan.set([...plan.get(), ...slugs]);
+      b.textContent = "Added to plan";
+      b.disabled = true;
     });
-    stopY = pts.map((p) => p.y);
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      const dy = (b.y - a.y) * 0.5;
-      d += ` C ${a.x} ${a.y + dy}, ${b.x} ${b.y - dy}, ${b.x} ${b.y}`;
-    }
-    for (const p of [base, lane, done]) p.setAttribute("d", d);
-    total = done.getTotalLength();
-    done.style.strokeDasharray = `${total} ${total}`;
-    samples = [];
-    for (let i = 0; i <= 240; i++) {
-      const len = (i / 240) * total;
-      const pt = done.getPointAtLength(len);
-      samples.push({ len, x: pt.x, y: pt.y });
-    }
-    update();
-  }
 
-  // Progress follows a line 60% down the viewport.
-  function update() {
-    const box = road.getBoundingClientRect();
-    const anchor = reduce.matches ? Infinity : innerHeight * 0.6 - box.top;
-    let s = samples[0];
-    for (const p of samples) { if (p.y <= anchor) s = p; else break; }
-    if (anchor >= samples[samples.length - 1].y) s = samples[samples.length - 1];
-    const len = anchor < samples[0].y ? 0 : s.len;
-    done.style.strokeDashoffset = String(total - len);
-    traveler.style.transform = `translate(${s.x}px, ${s.y}px)`;
-    traveler.style.opacity = anchor < samples[0].y - 40 ? "0" : "1";
-    stops.forEach((el, i) => el.classList.toggle("reached", anchor >= stopY[i] - 4));
-  }
+    const road = document.getElementById("road")!;
+    const svg = document.getElementById("road-svg") as unknown as SVGSVGElement;
+    const base = document.getElementById("road-base") as unknown as SVGPathElement;
+    const lane = document.getElementById("road-lane") as unknown as SVGPathElement;
+    const done = document.getElementById("road-done") as unknown as SVGPathElement;
+    const traveler = document.getElementById("traveler")!;
+    const stops = [...road.querySelectorAll<HTMLElement>("[data-stop]")];
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    let total = 0;
+    let samples: { len: number; x: number; y: number }[] = [];
+    let stopY: number[] = [];
 
-  let ticking = false;
-  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } }, { passive: true });
-  new ResizeObserver(layout).observe(road);
-  reduce.addEventListener("change", update);
-  document.fonts?.ready.then(layout);
-  layout();
+    // Draw the road through the stop markers: a smooth curve that swings toward each month card.
+    function layout() {
+      const box = road.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+      const pts = stops.map((s) => {
+        const d = s.querySelector(".stop-dot")!.getBoundingClientRect();
+        return { x: d.left + d.width / 2 - box.left, y: d.top + d.height / 2 - box.top };
+      });
+      stopY = pts.map((p) => p.y);
+      let d = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const dy = (b.y - a.y) * 0.5;
+        d += ` C ${a.x} ${a.y + dy}, ${b.x} ${b.y - dy}, ${b.x} ${b.y}`;
+      }
+      for (const p of [base, lane, done]) p.setAttribute("d", d);
+      total = done.getTotalLength();
+      done.style.strokeDasharray = `${total} ${total}`;
+      samples = [];
+      for (let i = 0; i <= 240; i++) {
+        const len = (i / 240) * total;
+        const pt = done.getPointAtLength(len);
+        samples.push({ len, x: pt.x, y: pt.y });
+      }
+      update();
+    }
+
+    // Progress follows a line 60% down the viewport.
+    function update() {
+      const box = road.getBoundingClientRect();
+      const anchor = reduce.matches ? Infinity : innerHeight * 0.6 - box.top;
+      let s = samples[0];
+      for (const p of samples) { if (p.y <= anchor) s = p; else break; }
+      if (anchor >= samples[samples.length - 1].y) s = samples[samples.length - 1];
+      const len = anchor < samples[0].y ? 0 : s.len;
+      done.style.strokeDashoffset = String(total - len);
+      traveler.style.transform = `translate(${s.x}px, ${s.y}px)`;
+      traveler.style.opacity = anchor < samples[0].y - 40 ? "0" : "1";
+      stops.forEach((el, i) => el.classList.toggle("reached", anchor >= stopY[i] - 4));
+    }
+
+    let ticking = false;
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } }, { passive: true, signal });
+    const ro = new ResizeObserver(layout);
+    ro.observe(road);
+    cleanup(() => ro.disconnect());
+    reduce.addEventListener("change", update, { signal });
+    document.fonts?.ready.then(() => { if (!signal.aborted) layout(); });
+    layout();
+  });
 </script>

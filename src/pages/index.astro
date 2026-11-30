@@ -366,247 +366,251 @@ const coreCount = topics.filter((t) => t.core).length;
 
 <script>
   import { plan } from "../scripts/plan";
+  import { onPage } from "../scripts/page";
 
-  const hub = JSON.parse(document.getElementById("hub-data")!.textContent!);
-  type T = { slug: string; cat: string; title: string; what: string; level: number; roles: string[]; weeks: [number, number]; core: boolean };
-  const bySlug = new Map<string, T>(hub.topics.map((t: T) => [t.slug, t]));
-  const catName = new Map<string, string>(hub.categories.map((c: { id: string; name: string }) => [c.id, c.name]));
+  onPage(() => !!document.getElementById("map"), (signal, cleanup) => {
 
-  /* ---------- Map focus ---------- */
-  const map = document.getElementById("map")!;
-  const nodes = [...map.querySelectorAll<SVGAElement>(".node")];
-  const edges = [...map.querySelectorAll<SVGPathElement>(".edge")];
-  const arcs = [...map.querySelectorAll<SVGPathElement>(".arc")];
-  const idle = document.getElementById("map-idle")!;
-  const focusBox = document.getElementById("map-focus")!;
-  const fToggle = document.getElementById("f-toggle") as HTMLButtonElement;
-  let focused: string | null = null;
+    const hub = JSON.parse(document.getElementById("hub-data")!.textContent!);
+    type T = { slug: string; cat: string; title: string; what: string; level: number; roles: string[]; weeks: [number, number]; core: boolean };
+    const bySlug = new Map<string, T>(hub.topics.map((t: T) => [t.slug, t]));
+    const catName = new Map<string, string>(hub.categories.map((c: { id: string; name: string }) => [c.id, c.name]));
 
-  function setFocus(slug: string | null) {
-    if (slug === focused) return;
-    focused = slug;
-    map.classList.toggle("has-focus", !!slug);
-    const linked = new Set<string>();
-    for (const e of edges) {
-      const on = !!slug && (e.dataset.a === slug || e.dataset.b === slug);
-      e.classList.toggle("is-linked", on);
-      if (on) linked.add(e.dataset.a === slug ? e.dataset.b! : e.dataset.a!);
-    }
-    for (const n of nodes) {
-      n.classList.toggle("is-focus", n.dataset.slug === slug);
-      n.classList.toggle("is-linked", linked.has(n.dataset.slug!));
-    }
-    const t = slug ? bySlug.get(slug)! : null;
-    for (const a of arcs) a.classList.toggle("is-on", !!t && a.dataset.arc === t.cat);
-    idle.hidden = !!t;
-    focusBox.hidden = !t;
-    if (!t) return;
-    focusBox.dataset.c = t.cat;
-    document.getElementById("f-cat")!.textContent = catName.get(t.cat)!;
-    const ft = document.getElementById("f-title") as HTMLAnchorElement;
-    ft.textContent = t.title;
-    ft.href = nodes.find((n) => n.dataset.slug === t.slug)!.getAttribute("href")!;
-    document.getElementById("f-what")!.textContent = t.what;
-    const w = t.weeks[0] === t.weeks[1] ? `${t.weeks[0]}` : `${t.weeks[0]}–${t.weeks[1]}`;
-    const n = linked.size;
-    document.getElementById("f-meta")!.textContent =
-      `${t.level === 3 ? "Advanced" : "Intermediate"}, ${w} weeks, ${t.roles.join(" / ")}${n ? `, ${n} connection${n > 1 ? "s" : ""}` : ""}`;
-    fToggle.dataset.planToggle = t.slug;
-    syncFocusToggle();
-  }
-  function syncFocusToggle() {
-    if (!focused) return;
-    const on = plan.has(focused);
-    fToggle.setAttribute("aria-pressed", String(on));
-    fToggle.querySelector("[data-label]")!.textContent = on ? "In plan" : "Add to plan";
-  }
+    /* ---------- Map focus ---------- */
+    const map = document.getElementById("map")!;
+    const nodes = [...map.querySelectorAll<SVGAElement>(".node")];
+    const edges = [...map.querySelectorAll<SVGPathElement>(".edge")];
+    const arcs = [...map.querySelectorAll<SVGPathElement>(".arc")];
+    const idle = document.getElementById("map-idle")!;
+    const focusBox = document.getElementById("map-focus")!;
+    const fToggle = document.getElementById("f-toggle") as HTMLButtonElement;
+    let focused: string | null = null;
 
-  // Touch has no hover: the first tap previews a project, a second tap opens it.
-  let lastPointer = "mouse";
-  let touchDown = false;
-  map.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; touchDown = e.pointerType !== "mouse"; });
-  for (const n of nodes) {
-    n.addEventListener("click", (e) => {
-      const preview = lastPointer !== "mouse" && focused !== n.dataset.slug;
-      touchDown = false;
-      if (preview) { e.preventDefault(); setFocus(n.dataset.slug!); }
-    });
-    n.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") setFocus(n.dataset.slug!); });
-    n.addEventListener("focus", () => { if (!touchDown) setFocus(n.dataset.slug!); });
-    n.addEventListener("keydown", (e) => {
-      if (e.key === "+" || e.key === "=") { e.preventDefault(); plan.toggle(n.dataset.slug!); }
-    });
-  }
-  map.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !map.contains(document.activeElement)) setFocus(null); });
-  map.addEventListener("focusout", (e) => { if (!map.contains(e.relatedTarget as Node)) setFocus(null); });
-
-  /* ---------- Plan reflected on the map ---------- */
-  plan.subscribe((list) => {
-    const inPlan = new Set(list);
-    for (const n of nodes) n.classList.toggle("in-plan", inPlan.has(n.dataset.slug!));
-    for (const e of edges) e.classList.toggle("in-plan", inPlan.has(e.dataset.a!) && inPlan.has(e.dataset.b!));
-    syncFocusToggle();
-  });
-
-  /* ---------- Archive: grouping, filters, open state ---------- */
-  const q = document.getElementById("q") as HTMLInputElement;
-  const levelSel = document.getElementById("level") as HTMLSelectElement;
-  const role = document.getElementById("role") as HTMLSelectElement;
-  const core = document.getElementById("core") as HTMLInputElement;
-  const summaries = document.getElementById("summaries") as HTMLInputElement;
-  const toggleAll = document.getElementById("toggle-all") as HTMLButtonElement;
-  const groupButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-group-by]")];
-  const catButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-cat-filter]")];
-  const arch = document.getElementById("arch")!;
-  const items = [...arch.querySelectorAll<HTMLLIElement>("li[data-topic]")];
-  const categoryGroups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
-  const statusText = document.getElementById("status-text")!;
-  const empty = document.getElementById("empty")!;
-  const resets = [document.getElementById("reset")!, document.getElementById("reset2")!];
-  let cat = "";
-  let groupBy = "cat";
-  let extraGroups: HTMLDetailsElement[] = [];
-
-  const PREF = "portfolio-hub:archive";
-  try {
-    const p = JSON.parse(localStorage.getItem(PREF) ?? "{}");
-    if (p.summaries) summaries.checked = true;
-    if (p.groupBy === "level" || p.groupBy === "time") groupBy = p.groupBy;
-  } catch {}
-  const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ summaries: summaries.checked, groupBy })); } catch {} };
-
-  const chevron = categoryGroups[0].querySelector(".chev")!.outerHTML;
-  const upper = (w: string) => Number(w.split(/[–-]/).pop());
-  const OTHER: Record<string, { id: string; name: string; desc: string; test: (li: HTMLLIElement) => boolean }[]> = {
-    level: [
-      { id: "lvl-2", name: "Intermediate", desc: "Solid first or second portfolio projects. Most take three to four weeks.", test: (li) => li.dataset.level === "2" },
-      { id: "lvl-3", name: "Advanced", desc: "Deeper systems or research work. Plan for four to five weeks and more compute.", test: (li) => li.dataset.level === "3" },
-    ],
-    time: [
-      { id: "t-short", name: "Up to 3 weeks", desc: "Fits between bigger projects or as a first build.", test: (li) => upper(li.dataset.weeks!) <= 3 },
-      { id: "t-month", name: "About a month", desc: "Three to four weeks of focused work.", test: (li) => upper(li.dataset.weeks!) === 4 },
-      { id: "t-long", name: "Five weeks", desc: "The longest builds; give them a month of their own.", test: (li) => upper(li.dataset.weeks!) >= 5 },
-    ],
-  };
-
-  function regroup(mode: string) {
-    groupBy = mode;
-    for (const b of groupButtons) b.setAttribute("aria-pressed", String(b.dataset.groupBy === mode));
-    extraGroups.forEach((g) => g.remove());
-    extraGroups = [];
-    if (mode === "cat") {
-      for (const li of items) arch.querySelector(`.arch-group[data-group="${li.dataset.cat}"] .arch-rows`)!.append(li);
-      categoryGroups.forEach((g) => (g.hidden = false));
-      arch.classList.remove("by-other");
-    } else {
-      categoryGroups.forEach((g) => (g.hidden = true));
-      arch.classList.add("by-other");
-      for (const def of OTHER[mode]) {
-        const g = document.createElement("details");
-        g.className = "arch-group";
-        g.dataset.group = def.id;
-        g.innerHTML = `<summary class="arch-ghead">${chevron}<h3>${def.name}</h3><span class="count" data-count></span><p class="gdesc">${def.desc}</p></summary><ul class="arch-rows"></ul>`;
-        const ul = g.querySelector("ul")!;
-        for (const li of items) if (def.test(li)) ul.append(li);
-        arch.append(g);
-        extraGroups.push(g);
+    function setFocus(slug: string | null) {
+      if (slug === focused) return;
+      focused = slug;
+      map.classList.toggle("has-focus", !!slug);
+      const linked = new Set<string>();
+      for (const e of edges) {
+        const on = !!slug && (e.dataset.a === slug || e.dataset.b === slug);
+        e.classList.toggle("is-linked", on);
+        if (on) linked.add(e.dataset.a === slug ? e.dataset.b! : e.dataset.a!);
       }
+      for (const n of nodes) {
+        n.classList.toggle("is-focus", n.dataset.slug === slug);
+        n.classList.toggle("is-linked", linked.has(n.dataset.slug!));
+      }
+      const t = slug ? bySlug.get(slug)! : null;
+      for (const a of arcs) a.classList.toggle("is-on", !!t && a.dataset.arc === t.cat);
+      idle.hidden = !!t;
+      focusBox.hidden = !t;
+      if (!t) return;
+      focusBox.dataset.c = t.cat;
+      document.getElementById("f-cat")!.textContent = catName.get(t.cat)!;
+      const ft = document.getElementById("f-title") as HTMLAnchorElement;
+      ft.textContent = t.title;
+      ft.href = nodes.find((n) => n.dataset.slug === t.slug)!.getAttribute("href")!;
+      document.getElementById("f-what")!.textContent = t.what;
+      const w = t.weeks[0] === t.weeks[1] ? `${t.weeks[0]}` : `${t.weeks[0]}–${t.weeks[1]}`;
+      const n = linked.size;
+      document.getElementById("f-meta")!.textContent =
+        `${t.level === 3 ? "Advanced" : "Intermediate"}, ${w} weeks, ${t.roles.join(" / ")}${n ? `, ${n} connection${n > 1 ? "s" : ""}` : ""}`;
+      fToggle.dataset.planToggle = t.slug;
+      syncFocusToggle();
     }
-    savePrefs();
-    apply();
-  }
-
-  const groups = () => (groupBy === "cat" ? categoryGroups : extraGroups);
-
-  function apply() {
-    const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const visible = new Set<string>();
-    for (const li of items) {
-      const d = li.dataset;
-      const ok =
-        (!cat || d.cat === cat) &&
-        (!levelSel.value || d.level === levelSel.value) &&
-        (!role.value || d.roles!.split(" ").includes(role.value)) &&
-        (!core.checked || d.core === "1") &&
-        terms.every((t) => d.text!.includes(t));
-      li.hidden = !ok;
-      if (ok) visible.add(d.topic!);
+    function syncFocusToggle() {
+      if (!focused) return;
+      const on = plan.has(focused);
+      fToggle.setAttribute("aria-pressed", String(on));
+      fToggle.querySelector("[data-label]")!.textContent = on ? "In plan" : "Add to plan";
     }
-    const filtered = terms.length > 0 || !!levelSel.value || !!role.value || core.checked || !!cat;
-    for (const g of groups()) {
-      const n = g.querySelectorAll("li[data-topic]:not([hidden])").length;
-      g.hidden = n === 0;
-      g.querySelector("[data-count]")!.textContent = `${n} project${n === 1 ? "" : "s"}`;
-      // A filter opens every group that still has matches, so results are never hidden behind a click.
-      if (filtered) g.open = n > 0;
+
+    // Touch has no hover: the first tap previews a project, a second tap opens it.
+    let lastPointer = "mouse";
+    let touchDown = false;
+    map.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; touchDown = e.pointerType !== "mouse"; });
+    for (const n of nodes) {
+      n.addEventListener("click", (e) => {
+        const preview = lastPointer !== "mouse" && focused !== n.dataset.slug;
+        touchDown = false;
+        if (preview) { e.preventDefault(); setFocus(n.dataset.slug!); }
+      });
+      n.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") setFocus(n.dataset.slug!); });
+      n.addEventListener("focus", () => { if (!touchDown) setFocus(n.dataset.slug!); });
+      n.addEventListener("keydown", (e) => {
+        if (e.key === "+" || e.key === "=") { e.preventDefault(); plan.toggle(n.dataset.slug!); }
+      });
     }
-    for (const n of nodes) n.classList.toggle("is-out", !visible.has(n.dataset.slug!));
-    map.classList.toggle("has-cat", !!cat);
-    for (const a of arcs) if (!focused) a.classList.toggle("is-on", a.dataset.arc === cat);
-    const shownGroups = groups().filter((g) => !g.hidden).length;
-    statusText.textContent = filtered
-      ? `${visible.size} of ${items.length} projects match`
-      : `${items.length} projects in ${shownGroups} groups`;
-    empty.hidden = visible.size > 0;
-    resets[0].hidden = !filtered;
-    syncToggleAll();
-  }
+    map.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !map.contains(document.activeElement)) setFocus(null); });
+    map.addEventListener("focusout", (e) => { if (!map.contains(e.relatedTarget as Node)) setFocus(null); });
 
-  function syncToggleAll() {
-    const shown = groups().filter((g) => !g.hidden);
-    toggleAll.textContent = shown.length && shown.every((g) => g.open) ? "Collapse all" : "Expand all";
-  }
-  arch.addEventListener("toggle", syncToggleAll, true);
-  toggleAll.addEventListener("click", () => {
-    const shown = groups().filter((g) => !g.hidden);
-    const open = !shown.every((g) => g.open);
-    shown.forEach((g) => (g.open = open));
-    if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
-    syncToggleAll();
-  });
+    /* ---------- Plan reflected on the map ---------- */
+    cleanup(plan.subscribe((list) => {
+      const inPlan = new Set(list);
+      for (const n of nodes) n.classList.toggle("in-plan", inPlan.has(n.dataset.slug!));
+      for (const e of edges) e.classList.toggle("in-plan", inPlan.has(e.dataset.a!) && inPlan.has(e.dataset.b!));
+      syncFocusToggle();
+    }));
 
-  summaries.addEventListener("change", () => { arch.classList.toggle("with-summaries", summaries.checked); savePrefs(); });
-  arch.classList.toggle("with-summaries", summaries.checked);
-  for (const b of groupButtons) b.addEventListener("click", () => regroup(b.dataset.groupBy!));
+    /* ---------- Archive: grouping, filters, open state ---------- */
+    const q = document.getElementById("q") as HTMLInputElement;
+    const levelSel = document.getElementById("level") as HTMLSelectElement;
+    const role = document.getElementById("role") as HTMLSelectElement;
+    const core = document.getElementById("core") as HTMLInputElement;
+    const summaries = document.getElementById("summaries") as HTMLInputElement;
+    const toggleAll = document.getElementById("toggle-all") as HTMLButtonElement;
+    const groupButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-group-by]")];
+    const catButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-cat-filter]")];
+    const arch = document.getElementById("arch")!;
+    const items = [...arch.querySelectorAll<HTMLLIElement>("li[data-topic]")];
+    const categoryGroups = [...arch.querySelectorAll<HTMLDetailsElement>(".arch-group")];
+    const statusText = document.getElementById("status-text")!;
+    const empty = document.getElementById("empty")!;
+    const resets = [document.getElementById("reset")!, document.getElementById("reset2")!];
+    let cat = "";
+    let groupBy = "cat";
+    let extraGroups: HTMLDetailsElement[] = [];
 
-  q.addEventListener("input", apply);
-  levelSel.addEventListener("change", apply);
-  role.addEventListener("change", apply);
-  core.addEventListener("change", apply);
-  for (const b of catButtons) {
-    b.addEventListener("click", () => {
-      cat = cat === b.dataset.catFilter ? "" : b.dataset.catFilter!;
-      for (const o of catButtons) o.setAttribute("aria-pressed", String(o.dataset.catFilter === cat));
+    const PREF = "portfolio-hub:archive";
+    try {
+      const p = JSON.parse(localStorage.getItem(PREF) ?? "{}");
+      if (p.summaries) summaries.checked = true;
+      if (p.groupBy === "level" || p.groupBy === "time") groupBy = p.groupBy;
+    } catch {}
+    const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ summaries: summaries.checked, groupBy })); } catch {} };
+
+    const chevron = categoryGroups[0].querySelector(".chev")!.outerHTML;
+    const upper = (w: string) => Number(w.split(/[–-]/).pop());
+    const OTHER: Record<string, { id: string; name: string; desc: string; test: (li: HTMLLIElement) => boolean }[]> = {
+      level: [
+        { id: "lvl-2", name: "Intermediate", desc: "Solid first or second portfolio projects. Most take three to four weeks.", test: (li) => li.dataset.level === "2" },
+        { id: "lvl-3", name: "Advanced", desc: "Deeper systems or research work. Plan for four to five weeks and more compute.", test: (li) => li.dataset.level === "3" },
+      ],
+      time: [
+        { id: "t-short", name: "Up to 3 weeks", desc: "Fits between bigger projects or as a first build.", test: (li) => upper(li.dataset.weeks!) <= 3 },
+        { id: "t-month", name: "About a month", desc: "Three to four weeks of focused work.", test: (li) => upper(li.dataset.weeks!) === 4 },
+        { id: "t-long", name: "Five weeks", desc: "The longest builds; give them a month of their own.", test: (li) => upper(li.dataset.weeks!) >= 5 },
+      ],
+    };
+
+    function regroup(mode: string) {
+      groupBy = mode;
+      for (const b of groupButtons) b.setAttribute("aria-pressed", String(b.dataset.groupBy === mode));
+      extraGroups.forEach((g) => g.remove());
+      extraGroups = [];
+      if (mode === "cat") {
+        for (const li of items) arch.querySelector(`.arch-group[data-group="${li.dataset.cat}"] .arch-rows`)!.append(li);
+        categoryGroups.forEach((g) => (g.hidden = false));
+        arch.classList.remove("by-other");
+      } else {
+        categoryGroups.forEach((g) => (g.hidden = true));
+        arch.classList.add("by-other");
+        for (const def of OTHER[mode]) {
+          const g = document.createElement("details");
+          g.className = "arch-group";
+          g.dataset.group = def.id;
+          g.innerHTML = `<summary class="arch-ghead">${chevron}<h3>${def.name}</h3><span class="count" data-count></span><p class="gdesc">${def.desc}</p></summary><ul class="arch-rows"></ul>`;
+          const ul = g.querySelector("ul")!;
+          for (const li of items) if (def.test(li)) ul.append(li);
+          arch.append(g);
+          extraGroups.push(g);
+        }
+      }
+      savePrefs();
       apply();
-    });
-    b.addEventListener("pointerenter", () => { if (!focused) for (const a of arcs) a.classList.toggle("is-on", a.dataset.arc === b.dataset.catFilter || a.dataset.arc === cat); map.classList.add("has-cat"); });
-    b.addEventListener("pointerleave", () => apply());
-  }
-  for (const r of resets) {
-    r.addEventListener("click", () => {
-      q.value = ""; levelSel.value = ""; role.value = ""; core.checked = false; cat = "";
-      for (const o of catButtons) o.setAttribute("aria-pressed", "false");
-      groups().forEach((g) => (g.open = false));
-      apply();
-      q.focus();
-    });
-  }
+    }
 
-  // "In plan" marks on collapsed rows.
-  plan.subscribe((list) => {
-    for (const m of arch.querySelectorAll<HTMLElement>("[data-plan-mark]")) m.hidden = !list.includes(m.dataset.planMark!);
+    const groups = () => (groupBy === "cat" ? categoryGroups : extraGroups);
+
+    function apply() {
+      const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const visible = new Set<string>();
+      for (const li of items) {
+        const d = li.dataset;
+        const ok =
+          (!cat || d.cat === cat) &&
+          (!levelSel.value || d.level === levelSel.value) &&
+          (!role.value || d.roles!.split(" ").includes(role.value)) &&
+          (!core.checked || d.core === "1") &&
+          terms.every((t) => d.text!.includes(t));
+        li.hidden = !ok;
+        if (ok) visible.add(d.topic!);
+      }
+      const filtered = terms.length > 0 || !!levelSel.value || !!role.value || core.checked || !!cat;
+      for (const g of groups()) {
+        const n = g.querySelectorAll("li[data-topic]:not([hidden])").length;
+        g.hidden = n === 0;
+        g.querySelector("[data-count]")!.textContent = `${n} project${n === 1 ? "" : "s"}`;
+        // A filter opens every group that still has matches, so results are never hidden behind a click.
+        if (filtered) g.open = n > 0;
+      }
+      for (const n of nodes) n.classList.toggle("is-out", !visible.has(n.dataset.slug!));
+      map.classList.toggle("has-cat", !!cat);
+      for (const a of arcs) if (!focused) a.classList.toggle("is-on", a.dataset.arc === cat);
+      const shownGroups = groups().filter((g) => !g.hidden).length;
+      statusText.textContent = filtered
+        ? `${visible.size} of ${items.length} projects match`
+        : `${items.length} projects in ${shownGroups} groups`;
+      empty.hidden = visible.size > 0;
+      resets[0].hidden = !filtered;
+      syncToggleAll();
+    }
+
+    function syncToggleAll() {
+      const shown = groups().filter((g) => !g.hidden);
+      toggleAll.textContent = shown.length && shown.every((g) => g.open) ? "Collapse all" : "Expand all";
+    }
+    arch.addEventListener("toggle", syncToggleAll, true);
+    toggleAll.addEventListener("click", () => {
+      const shown = groups().filter((g) => !g.hidden);
+      const open = !shown.every((g) => g.open);
+      shown.forEach((g) => (g.open = open));
+      if (!open) arch.querySelectorAll<HTMLDetailsElement>(".arch-row[open]").forEach((r) => (r.open = false));
+      syncToggleAll();
+    });
+
+    summaries.addEventListener("change", () => { arch.classList.toggle("with-summaries", summaries.checked); savePrefs(); });
+    arch.classList.toggle("with-summaries", summaries.checked);
+    for (const b of groupButtons) b.addEventListener("click", () => regroup(b.dataset.groupBy!));
+
+    q.addEventListener("input", apply);
+    levelSel.addEventListener("change", apply);
+    role.addEventListener("change", apply);
+    core.addEventListener("change", apply);
+    for (const b of catButtons) {
+      b.addEventListener("click", () => {
+        cat = cat === b.dataset.catFilter ? "" : b.dataset.catFilter!;
+        for (const o of catButtons) o.setAttribute("aria-pressed", String(o.dataset.catFilter === cat));
+        apply();
+      });
+      b.addEventListener("pointerenter", () => { if (!focused) for (const a of arcs) a.classList.toggle("is-on", a.dataset.arc === b.dataset.catFilter || a.dataset.arc === cat); map.classList.add("has-cat"); });
+      b.addEventListener("pointerleave", () => apply());
+    }
+    for (const r of resets) {
+      r.addEventListener("click", () => {
+        q.value = ""; levelSel.value = ""; role.value = ""; core.checked = false; cat = "";
+        for (const o of catButtons) o.setAttribute("aria-pressed", "false");
+        groups().forEach((g) => (g.open = false));
+        apply();
+        q.focus();
+      });
+    }
+
+    // "In plan" marks on collapsed rows.
+    cleanup(plan.subscribe((list) => {
+      for (const m of arch.querySelectorAll<HTMLElement>("[data-plan-mark]")) m.hidden = !list.includes(m.dataset.planMark!);
+    }));
+
+    // A link to #cat-<id> (from search) opens that category.
+    function openFromHash() {
+      const id = location.hash.match(/^#cat-(.+)$/)?.[1];
+      if (!id) return;
+      if (groupBy !== "cat") regroup("cat");
+      const g = arch.querySelector<HTMLDetailsElement>(`.arch-group[data-group="${CSS.escape(id)}"]`);
+      if (g) { g.open = true; g.scrollIntoView({ block: "start" }); }
+    }
+    addEventListener("hashchange", openFromHash, { signal });
+
+    regroup(groupBy);
+    openFromHash();
   });
-
-  // A link to #cat-<id> (from search) opens that category.
-  function openFromHash() {
-    const id = location.hash.match(/^#cat-(.+)$/)?.[1];
-    if (!id) return;
-    if (groupBy !== "cat") regroup("cat");
-    const g = arch.querySelector<HTMLDetailsElement>(`.arch-group[data-group="${CSS.escape(id)}"]`);
-    if (g) { g.open = true; g.scrollIntoView({ block: "start" }); }
-  }
-  addEventListener("hashchange", openFromHash);
-
-  regroup(groupBy);
-  openFromHash();
 </script>

@@ -7,7 +7,7 @@ const data = { topics: clientTopics, connections, categories: categories.map((c)
 
 <script type="application/json" id="hub-data" set:html={JSON.stringify(data)} />
 
-<div class="tray" id="plan-tray" data-show="false" aria-hidden="true">
+<div class="tray" id="plan-tray" transition:persist="plan-tray" data-show="false" aria-hidden="true">
   <button type="button" class="tray-pill" id="tray-open" tabindex="-1">
     <span class="tray-dots" id="tray-dots" aria-hidden="true"></span>
     <span class="tray-text"><strong id="tray-count">0 projects</strong> <span id="tray-weeks"></span></span>
@@ -15,7 +15,7 @@ const data = { topics: clientTopics, connections, categories: categories.map((c)
   </button>
 </div>
 
-<dialog class="drawer" id="plan-drawer" aria-labelledby="plan-title">
+<dialog class="drawer" id="plan-drawer" transition:persist="plan-drawer" aria-labelledby="plan-title">
   <div class="drawer-inner">
     <header class="drawer-head">
       <h2 id="plan-title">Your plan</h2>
@@ -47,7 +47,7 @@ const data = { topics: clientTopics, connections, categories: categories.map((c)
   </div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" transition:persist="toast" role="status" aria-live="polite"></div>
 
 <style>
   .tray {
@@ -265,6 +265,7 @@ const data = { topics: clientTopics, connections, categories: categories.map((c)
     toast(`Cleared ${plural(before.length, "project")}`);
   });
 
+  document.addEventListener("astro:before-preparation", () => { if (drawer.open) drawer.close(); });
   const loadedShared = plan.init(data.topics.map((t) => t.slug));
   bindPlanToggles();
   plan.subscribe(render);

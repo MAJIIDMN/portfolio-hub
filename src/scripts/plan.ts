@@ -90,12 +90,15 @@ export function bindPlanToggles(root: ParentNode = document) {
     e.stopPropagation();
     plan.toggle(btn.dataset.planToggle!);
   });
-  plan.subscribe((list) => {
+  const sync = (list: string[]) => {
     for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-plan-toggle]")) {
       const on = list.includes(btn.dataset.planToggle!);
       btn.setAttribute("aria-pressed", String(on));
       const label = btn.querySelector("[data-label]");
       if (label) label.textContent = on ? "In plan" : "Add to plan";
     }
-  });
+  };
+  plan.subscribe(sync);
+  // Pages swapped in by the client router bring new buttons.
+  document.addEventListener("astro:page-load", () => sync(plan.get()));
 }

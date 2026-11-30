@@ -12,7 +12,7 @@ const extra = [
 
 <script type="application/json" id="search-extra" set:html={JSON.stringify(extra)} />
 
-<dialog class="palette" id="palette" aria-label="Search">
+<dialog class="palette" id="palette" transition:persist="palette" aria-label="Search">
   <div class="palette-box">
     <div class="palette-input">
       <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6" fill="none" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -56,6 +56,7 @@ const extra = [
 </style>
 
 <script>
+  import { navigate } from "astro:transitions/client";
   import { plan } from "../scripts/plan";
 
   type Item = { title: string; what: string; href: string; kind: string; cat?: string; slug?: string; text: string };
@@ -118,7 +119,7 @@ const extra = [
     const r = results[n];
     if (!r) return;
     dlg.close();
-    location.href = r.href;
+    navigate(r.href);
   }
 
   function openSearch() {
@@ -146,6 +147,7 @@ const extra = [
     if (li) go(Number(li.dataset.n));
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  document.addEventListener("astro:before-preparation", () => { if (dlg.open) dlg.close(); });
 
   document.addEventListener("click", (e) => {
     if ((e.target as Element).closest("[data-open-search]")) openSearch();
