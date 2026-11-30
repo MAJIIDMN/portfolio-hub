@@ -1,0 +1,233 @@
+---
+import Base from "../layouts/Base.astro";
+import { categories, topics, topicsIn, levelName, ROLE_NAMES, projectHref } from "../lib/catalog";
+
+const coreCount = topics.filter((t) => t.core).length;
+---
+
+<Base
+  title="Portfolio Hub"
+  description="31 open-source-first portfolio project guides for Data Science and AI/ML Engineering, in 7 categories, each with a full guide and a draft README."
+  section="projects"
+>
+  <header class="page-head">
+    <div class="wrap">
+      <h1>31 portfolio projects for Data Science and AI/ML Engineering</h1>
+      <p class="lede">
+        Open-source-first project ideas in 7 categories. Each one has a full build guide (goal, architecture, data,
+        milestones, evaluation, pitfalls) and a draft README for the public repo. Start with the{" "}
+        <a href="/roadmap/">6-month roadmap</a> if you are choosing which ones to build.
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <aside class="sidebar" aria-label="Filters and categories">
+      <div class="field">
+        <label for="q">Search projects</label>
+        <input id="q" type="search" placeholder="e.g. RAG, vLLM, fraud" autocomplete="off" />
+      </div>
+      <div class="field">
+        <span class="label" id="lvl-label">Level</span>
+        <div class="seg" role="group" aria-labelledby="lvl-label">
+          <button type="button" data-level="0" aria-pressed="true">All</button>
+          <button type="button" data-level="2" aria-pressed="false">Intermediate</button>
+          <button type="button" data-level="3" aria-pressed="false">Advanced</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="role">Target role</label>
+        <select id="role">
+          <option value="">All roles</option>
+          {Object.entries(ROLE_NAMES).map(([id, name]) => <option value={id}>{name}</option>)}
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="core" /> Roadmap core picks only ({coreCount})</label>
+      <button type="button" class="reset" id="reset" hidden>Clear all filters</button>
+
+      <nav class="catnav" aria-label="Categories">
+        <h2>Categories</h2>
+        <ul>
+          {categories.map((c) => (
+            <li>
+              <a href={`#${c.id}`} data-cat-link={c.id}>
+                <span>{c.name}</span>
+                <span class="count" data-count={c.id}>{topicsIn(c.id).length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+
+    <main id="content" tabindex="-1">
+      <p class="status" id="status" aria-live="polite">Showing all {topics.length} projects.</p>
+
+      {categories.map((c) => (
+        <section class="cat" id={c.id} data-cat={c.id} aria-labelledby={`h-${c.id}`}>
+          <div class="cat-head">
+            <h2 id={`h-${c.id}`}>{c.name}</h2>
+            <span class="path">{c.id}/</span>
+          </div>
+          <p class="cat-desc">{c.desc}</p>
+          <ul class="grid">
+            {topicsIn(c.id).map((t) => (
+              <li
+                class="card"
+                data-topic
+                data-level={t.level}
+                data-roles={t.roles.join(" ")}
+                data-core={t.core ? "1" : "0"}
+                data-text={[t.title, t.slug, t.what, t.why, t.oss, ...t.tags].join(" ").toLowerCase()}
+              >
+                <div class="card-top">
+                  <span class="badge">{levelName(t.level)}</span>
+                  <span>{t.roles.map((r) => ROLE_NAMES[r]).join(" · ")}</span>
+                  <span>{t.weeks} weeks</span>
+                  {t.core && <span class="badge core">Roadmap core</span>}
+                </div>
+                <h3><a href={projectHref(t)} class="card-link">{t.title}</a></h3>
+                <p class="what">{t.what}</p>
+                <p class="why"><strong>Why it stands out:</strong> {t.why}</p>
+                <ul class="tags" aria-label="Stack">
+                  {t.tags.map((tag) => <li>{tag}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <div class="empty" id="empty" hidden>
+        <p>No projects match these filters.</p>
+        <button type="button" class="reset" id="reset2">Clear all filters</button>
+      </div>
+    </main>
+  </div>
+</Base>
+
+<style>
+  .layout { display: grid; gap: 24px; padding-block: 24px 64px; }
+  @media (min-width: 960px) {
+    .layout { grid-template-columns: 232px minmax(0, 1fr); gap: 40px; align-items: start; }
+    .sidebar { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; }
+  }
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+  .field label, .field .label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; font: inherit; font-size: 15px; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button {
+    font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .reset { font: inherit; font-size: 14px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+  .catnav { border-top: 1px solid var(--border); padding-top: 16px; }
+  .catnav h2 { font-size: 13px; margin: 0 0 8px; }
+  .catnav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .catnav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-size: 14px; }
+  .catnav a:hover { background: var(--chip-bg); }
+  .catnav a[aria-disabled="true"] { color: var(--muted); }
+  .catnav .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 959px) {
+    .catnav ul { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .catnav a { border: 1px solid var(--border); background: var(--surface); }
+  }
+
+  .status { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .cat { padding-top: 24px; }
+  .cat + .cat { margin-top: 24px; border-top: 1px solid var(--border); }
+  .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .cat-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.005em; }
+  .cat-head .path { font: 13px var(--mono); color: var(--muted); }
+  .cat-desc { margin: 6px 0 16px; max-width: 720px; color: var(--muted); }
+
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
+    overflow-wrap: anywhere; transition: border-color 0.15s ease;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card:focus-within { border-color: var(--accent); }
+  .card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--muted); }
+  .card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
+  .card-link { color: var(--text); text-decoration: none; }
+  .card-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  .card-link:focus-visible { outline: none; }
+  .card-link:hover { text-decoration: underline; }
+  .card p { margin: 0; font-size: 14.5px; }
+  .card .why { color: var(--muted); }
+  .card .why strong { color: var(--text); font-weight: 600; }
+  .tags { list-style: none; margin: auto 0 0; padding: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags li { font: 12px var(--mono); background: var(--chip-bg); color: var(--muted); padding: 2px 7px; border-radius: 6px; }
+  .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+  .empty p { margin: 0 0 8px; }
+</style>
+
+<script>
+  const q = document.getElementById("q") as HTMLInputElement;
+  const role = document.getElementById("role") as HTMLSelectElement;
+  const core = document.getElementById("core") as HTMLInputElement;
+  const levelButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-level]")];
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-topic]")];
+  const sections = [...document.querySelectorAll<HTMLElement>("[data-cat]")];
+  const status = document.getElementById("status")!;
+  const empty = document.getElementById("empty")!;
+  const resets = [document.getElementById("reset")!, document.getElementById("reset2")!];
+  const total = cards.length;
+  let level = "0";
+
+  function apply() {
+    const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const card of cards) {
+      const d = card.dataset;
+      const ok =
+        (level === "0" || d.level === level) &&
+        (!role.value || d.roles!.split(" ").includes(role.value)) &&
+        (!core.checked || d.core === "1") &&
+        terms.every((t) => d.text!.includes(t));
+      card.hidden = !ok;
+      if (ok) shown++;
+    }
+    for (const s of sections) {
+      const n = s.querySelectorAll("[data-topic]:not([hidden])").length;
+      s.hidden = n === 0;
+      const count = document.querySelector(`[data-count="${s.dataset.cat}"]`)!;
+      count.textContent = String(n);
+      const link = document.querySelector(`[data-cat-link="${s.dataset.cat}"]`)!;
+      if (n === 0) link.setAttribute("aria-disabled", "true");
+      else link.removeAttribute("aria-disabled");
+    }
+    const filtered = terms.length > 0 || level !== "0" || !!role.value || core.checked;
+    status.textContent = filtered ? `Showing ${shown} of ${total} projects.` : `Showing all ${total} projects.`;
+    empty.hidden = shown > 0;
+    resets[0].hidden = !filtered;
+  }
+
+  q.addEventListener("input", apply);
+  role.addEventListener("change", apply);
+  core.addEventListener("change", apply);
+  for (const b of levelButtons) {
+    b.addEventListener("click", () => {
+      level = b.dataset.level!;
+      for (const o of levelButtons) o.setAttribute("aria-pressed", String(o === b));
+      apply();
+    });
+  }
+  for (const r of resets) {
+    r.addEventListener("click", () => {
+      q.value = ""; role.value = ""; core.checked = false; level = "0";
+      for (const o of levelButtons) o.setAttribute("aria-pressed", String(o.dataset.level === "0"));
+      apply();
+      q.focus();
+    });
+  }
+  apply();
+</script>

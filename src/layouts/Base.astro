@@ -1,0 +1,78 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+  section?: "projects" | "roadmap" | "templates";
+}
+
+const { title, description, section } = Astro.props;
+const fullTitle = title === "Portfolio Hub" ? title : `${title} · Portfolio Hub`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  { id: "projects", href: "/", label: "Projects" },
+  { id: "roadmap", href: "/roadmap/", label: "Roadmap" },
+  { id: "templates", href: "/templates/", label: "Templates" },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="sitebar">
+      <div class="wrap">
+        <a class="brand" href="/">Portfolio Hub</a>
+        <nav class="sitenav" aria-label="Site">
+          {nav.map((n) => <a href={n.href} aria-current={section === n.id ? "page" : undefined}>{n.label}</a>)}
+        </nav>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch color theme">Theme</button>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="sitefoot">
+      <div class="wrap">
+        <p>31 open-source-first project guides for Data Science and AI/ML Engineering.</p>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        const root = document.documentElement;
+        const current = () => root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        const label = () => { btn.textContent = current() === "dark" ? "Light mode" : "Dark mode"; };
+        label();
+        btn.addEventListener("click", () => {
+          root.dataset.theme = current() === "dark" ? "light" : "dark";
+          try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+          label();
+        });
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", label);
+      })();
+    </script>
+  </body>
+</html>
