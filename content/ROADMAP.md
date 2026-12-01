@@ -1,13 +1,13 @@
 # Roadmap (~6 months)
 
-You do not need all 31 projects. Aim for **5–7 strong ones** that complement each other. Treat the rest as an idea bank or mini-projects.
+You do not need all 49 projects. Aim for **5–7 strong ones** that complement each other. Treat the rest as an idea bank or mini-projects.
 
 ## Core combination
 
 | Slot | Primary pick | Alternative |
 |---|---|---|
 | Advanced RAG + evals | `rag/grounded-rag-abstention` | `rag/visual-document-rag` |
-| Agent + MCP | `agents/data-analyst-agent` (+ `mcp-server-open-data` as its tool) | `agents/multi-agent-research-team` |
+| Agent + MCP | `agents/data-analyst-agent` (+ `mcp-server-open-data` as its tool) | `agents/multi-agent-research-team` or `agents/a2a-agent-network` |
 | Evals / LLMOps | `evals-llmops/eval-harness-ci-gate` (wired into your RAG project) | `calibrated-llm-judge` |
 | Fine-tuning SLM | `finetuning-slm/domain-slm-lora` | `grpo-verifiable-rewards` |
 | Strong classic DS | `data-science-ml/causal-inference-uplift` | `timeseries-foundation-forecasting` |
@@ -25,6 +25,40 @@ If you are aiming for ML Engineer / ML Platform roles, swap the "Fine-tuning SLM
 | Platform | `mlops/kubernetes-model-serving` (serve models from `production-ml-pipeline`) |
 | RAG operations | `mlops/embedding-pipeline-ops` (attached to your RAG project) |
 | Bonus | `mlops/ai-gateway-routing-caching` in front of all the models above |
+
+## Alternative track: agentic systems focus
+
+If you are aiming for AI Engineer roles centred on agents, build a connected agent stack:
+
+| Slot | Pick |
+|---|---|
+| Tools | `agents/mcp-server-open-data` (agent ↔ tool via MCP) |
+| Agent network | `agents/a2a-agent-network` (agent ↔ agent via A2A; the data agent uses the MCP server) |
+| Agent evals | `evals-llmops/agent-trajectory-evals` (run against the network, gated in CI) |
+| Bonus | `agents/coding-agent-swebench` for a well-known public benchmark number |
+
+## Alternative track: AI backend & microservices focus
+
+If you are aiming for AI platform or backend-heavy ML Engineer roles, show that you can run AI inside a real service landscape:
+
+| Slot | Pick |
+|---|---|
+| Event-driven pipeline | `ai-microservices/event-driven-ai-pipeline` (wraps `document-extraction-pipeline`) |
+| Product platform | `ai-microservices/ai-api-platform` (puts tenants, limits and billing in front of your models) |
+| Reliability | `ai-microservices/durable-agent-workflows` (long-running agents that survive failures) |
+| Bonus | `mlops/disaggregated-llm-serving` behind the API platform |
+
+## Alternative track: Web & Web3 focus
+
+If you are aiming for full-stack roles, or want to show web engineering next to your AI work:
+
+| Slot | Pick |
+|---|---|
+| Architecture | `web/modular-monolith-to-microservices` (the system-design story, with numbers) |
+| Frontend & performance | `web/server-first-rendering-benchmark` or `web/local-first-collab-app` |
+| AI-native web | `web/generative-ui-web-app` |
+| Web3 | `web/smart-account-dapp` + `web/x402-agent-payments` (agents paying per call with scoped wallets) |
+| Bonus (DS) | `web/onchain-analytics-pipeline` |
 
 ## Open-source track (runs alongside everything)
 

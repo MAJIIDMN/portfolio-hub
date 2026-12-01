@@ -34,6 +34,16 @@
       "id": "mlops",
       "name": "AI/MLOps & infrastructure",
       "desc": "Running AI systems reliably, quickly and cost-effectively: serving, deployment platforms, real-time features, distributed training and vector-index operations."
+    },
+    {
+      "id": "ai-microservices",
+      "name": "AI microservices & distributed systems",
+      "desc": "Running AI inside a real service landscape: event-driven pipelines, durable long-running agents, and the multi-tenant API platform around a model."
+    },
+    {
+      "id": "web",
+      "name": "Web engineering & Web3",
+      "desc": "From monolith to microservices, server-first rendering and local-first apps to AI-native interfaces, smart accounts and agent payments on-chain."
     }
   ],
   "topics": [
@@ -113,6 +123,25 @@
         "MTEB",
         "MIRACL",
         "HF Hub"
+      ]
+    },
+    {
+      "cat": "rag",
+      "slug": "agentic-context-engineering",
+      "title": "Agentic retrieval & context engineering",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "what": "An agent decides when, where and how to retrieve across several sources, and a context manager writes, selects, compresses and isolates what enters the window. Compared with a strong classic RAG pipeline.",
+      "why": "Agentic RAG and context engineering define retrieval in 2026, but few demos measure them against a tuned baseline or count the tokens.",
+      "oss": "Retrievers as reusable MCP servers; comparison harness and traces; metrics contributed to Ragas/DeepEval.",
+      "tags": [
+        "agentic RAG",
+        "context engineering",
+        "MCP",
+        "HotpotQA"
       ]
     },
     {
@@ -211,6 +240,45 @@
       ]
     },
     {
+      "cat": "agents",
+      "slug": "a2a-agent-network",
+      "title": "A2A agent network",
+      "level": 3,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "what": "Specialist agents built with different frameworks (LangGraph, Google ADK, Claude Agent SDK) publish Agent Cards and collaborate over the A2A v1.0 protocol: discovery, streaming, input-required hand-backs and failure recovery.",
+      "why": "MCP connects agents to tools; A2A connects agents to other agents. Showing both, with measured protocol overhead and resilience, is rare.",
+      "oss": "Samples or fixes for the A2A SDKs; an MCP ↔ A2A bridge package; released failure-injection scenarios.",
+      "tags": [
+        "A2A",
+        "a2a-sdk",
+        "MCP",
+        "OpenTelemetry"
+      ]
+    },
+    {
+      "cat": "agents",
+      "slug": "coding-agent-swebench",
+      "title": "Coding agent on SWE-bench",
+      "level": 3,
+      "roles": [
+        "AIE",
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "A minimal coding agent explores a repo, edits files and runs tests in a Docker sandbox, then is scored on a fixed SWE-bench Verified subset with ablations and cost per resolved issue.",
+      "why": "Coding agents are a flagship agent use case, and a small agent you can explain line by line beats a framework fork.",
+      "oss": "Publish the agent, all trajectories and a failure taxonomy; contribute to the SWE-bench harness or mini-swe-agent.",
+      "tags": [
+        "SWE-bench",
+        "Docker",
+        "sandbox",
+        "vLLM"
+      ]
+    },
+    {
       "cat": "evals-llmops",
       "slug": "eval-harness-ci-gate",
       "title": "Eval harness + CI gate",
@@ -286,6 +354,25 @@
         "garak",
         "Llama Guard",
         "Presidio"
+      ]
+    },
+    {
+      "cat": "evals-llmops",
+      "slug": "agent-trajectory-evals",
+      "title": "Agent trajectory evals",
+      "level": 2,
+      "roles": [
+        "AIE"
+      ],
+      "weeks": "2–3",
+      "what": "Evaluate tool-using agents on end state, tool calls, policy compliance and reliability (pass^k over repeated runs), with a simulated user and a calibrated trajectory judge.",
+      "why": "Final-answer accuracy hides wrong tool calls and flaky agents. Reliability metrics are what production teams care about.",
+      "oss": "Release tasks and user personas; contribute scorers to Inspect AI or adapters to τ²-bench.",
+      "tags": [
+        "pass^k",
+        "τ²-bench",
+        "Inspect AI",
+        "LLM judge"
       ]
     },
     {
@@ -366,6 +453,25 @@
       ]
     },
     {
+      "cat": "finetuning-slm",
+      "slug": "rl-search-agent",
+      "title": "RL-trained search agent",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "Package search-based QA as a reusable RL environment, then train a 0.5B–3B model with GRPO to decide when to search, what to query and when to answer.",
+      "why": "RL environments are the currency of open post-training in 2026, and RL-taught tool use lets small models rival much larger ones.",
+      "oss": "Publish the environment to a public hub and the trained model to Hugging Face.",
+      "tags": [
+        "GRPO",
+        "verifiers",
+        "Search-R1",
+        "vLLM"
+      ]
+    },
+    {
       "cat": "multimodal-voice",
       "slug": "realtime-voice-agent",
       "title": "Real-time voice agent",
@@ -421,6 +527,26 @@
         "VLM",
         "Pydantic",
         "CORD/SROIE"
+      ]
+    },
+    {
+      "cat": "multimodal-voice",
+      "slug": "vla-robot-policy",
+      "title": "Vision-language-action robot policy",
+      "level": 3,
+      "roles": [
+        "MLE",
+        "AIE"
+      ],
+      "weeks": "4",
+      "what": "Fine-tune a small open VLA such as SmolVLA in LeRobot to follow language instructions in simulation, compared with an imitation-learning baseline on unseen instructions and scenes.",
+      "why": "Embodied AI is moving fast and open, low-cost stacks now make it reachable without a lab. No hardware needed to start.",
+      "oss": "Datasets and models in LeRobot format on the Hub; docs and fixes for LeRobot.",
+      "tags": [
+        "LeRobot",
+        "SmolVLA",
+        "LIBERO",
+        "imitation learning"
       ]
     },
     {
@@ -519,6 +645,25 @@
         "PR-AUC",
         "SHAP",
         "IEEE-CIS"
+      ]
+    },
+    {
+      "cat": "data-science-ml",
+      "slug": "tabular-foundation-models",
+      "title": "Tabular foundation models vs boosting",
+      "level": 2,
+      "roles": [
+        "DS"
+      ],
+      "weeks": "2–3",
+      "what": "Benchmark in-context tabular models (TabPFN, TabICL) against tuned XGBoost, LightGBM and CatBoost on public suites and a business case, ending in a model-selection guide.",
+      "why": "Tabular ML is having its foundation-model moment. An independent, statistically sound comparison is core DS work.",
+      "oss": "Pluggable benchmark harness; results submitted to TabArena; full raw results published.",
+      "tags": [
+        "TabPFN",
+        "TabArena",
+        "CatBoost",
+        "calibration"
       ]
     },
     {
@@ -635,6 +780,219 @@
         "Prefect",
         "content hash",
         "bge-m3"
+      ]
+    },
+    {
+      "cat": "mlops",
+      "slug": "disaggregated-llm-serving",
+      "title": "Disaggregated LLM serving",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "Deploy a Kubernetes-native inference stack (llm-d) and measure round-robin vs prefix-cache-aware routing vs prefill/decode disaggregation on chat, RAG and agent workloads.",
+      "why": "Fleet-level routing and disaggregation are how large operators cut inference cost, and they do not always help. Measuring when they do is valuable.",
+      "oss": "Reproducible workloads, Helm values and dashboards; guides or fixes for llm-d.",
+      "tags": [
+        "llm-d",
+        "vLLM",
+        "Gateway API",
+        "KV cache"
+      ]
+    },
+    {
+      "cat": "ai-microservices",
+      "slug": "event-driven-ai-pipeline",
+      "title": "Event-driven AI pipeline",
+      "level": 2,
+      "roles": [
+        "MLE",
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "what": "An AI document pipeline split into ingest, parse, extract, index and notify services connected by events, with a transactional outbox, idempotent consumers, dead-letter queues and end-to-end tracing.",
+      "why": "Production AI lives inside microservice landscapes, and slow, flaky AI steps make asynchronous design essential.",
+      "oss": "A reference architecture template with Compose and Helm; the chaos test suite.",
+      "tags": [
+        "Redpanda",
+        "outbox",
+        "OpenTelemetry",
+        "KEDA"
+      ]
+    },
+    {
+      "cat": "ai-microservices",
+      "slug": "durable-agent-workflows",
+      "title": "Durable agent workflows",
+      "level": 3,
+      "roles": [
+        "AIE",
+        "MLE"
+      ],
+      "weeks": "3",
+      "what": "A long-running, human-in-the-loop agent on a durable execution engine, so crashes, deploys and rate limits never lose progress, compared with a plain agent loop under injected failures.",
+      "why": "Agents that run for hours or wait on people need distributed-systems guarantees. Durable execution is a common answer in 2026.",
+      "oss": "Paired implementations and the failure-injection harness; agent samples for the engine.",
+      "tags": [
+        "Temporal",
+        "saga",
+        "human-in-the-loop",
+        "chaos"
+      ]
+    },
+    {
+      "cat": "ai-microservices",
+      "slug": "ai-api-platform",
+      "title": "Multi-tenant AI API platform",
+      "level": 3,
+      "roles": [
+        "MLE"
+      ],
+      "weeks": "4",
+      "what": "The product layer around a model: API keys and tenants, distributed rate limits and quotas, async jobs with signed webhooks, and exact usage metering, as microservices behind a gateway.",
+      "why": "Every AI product needs this layer, and it shows backend and distributed-systems skills many AI portfolios lack.",
+      "oss": "A self-hostable starter kit for serving any model as a multi-tenant API; load and abuse tests.",
+      "tags": [
+        "gRPC",
+        "Redis",
+        "rate limiting",
+        "metering"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "modular-monolith-to-microservices",
+      "title": "Monolith → modular monolith → microservices",
+      "level": 3,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "4",
+      "what": "One web app evolved in three stages: a monolith, a modular monolith with enforced boundaries, then microservices extracted with the strangler fig pattern, with the same tests and load test at every step.",
+      "why": "The most common system-design debate, answered with measurements and zero-downtime migration instead of opinion.",
+      "oss": "Three tagged stages as a teaching reference; examples for boundary-checking and contract-testing tools.",
+      "tags": [
+        "DDD",
+        "strangler fig",
+        "outbox",
+        "k6"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "server-first-rendering-benchmark",
+      "title": "Server-first rendering benchmark",
+      "level": 2,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "2–3",
+      "what": "The same app built as an SPA, with React Server Components, Astro islands and htmx, compared on LCP, INP, CLS, JS shipped and developer cost, at the edge and in one region.",
+      "why": "The web swung back to server-first rendering in 2026, but trade-offs are rarely measured on identical features.",
+      "oss": "A benchmark others can add frameworks to, with a shared parity test suite.",
+      "tags": [
+        "RSC",
+        "Astro",
+        "htmx",
+        "Core Web Vitals"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "local-first-collab-app",
+      "title": "Local-first collaborative app",
+      "level": 3,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "3–4",
+      "what": "A collaborative board that works fully offline, syncs in the background and merges concurrent edits with CRDTs or a sync engine, compared with a classic REST version.",
+      "why": "Local-first and sync engines are among the most active areas of web architecture, with real engineering in conflicts, permissions and migrations.",
+      "oss": "A reusable convergence test harness; examples for the CRDT or sync library.",
+      "tags": [
+        "CRDT",
+        "Yjs",
+        "IndexedDB",
+        "PWA"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "generative-ui-web-app",
+      "title": "Generative UI web app",
+      "level": 2,
+      "roles": [
+        "FS",
+        "AIE"
+      ],
+      "weeks": "2–3",
+      "what": "An assistant that streams typed UI components (tables, charts, forms) through tool calls, with confirm-before-act and an MCP endpoint, tested against a chat-only baseline.",
+      "why": "AI-first interfaces are a defining web trend, joining frontend craft with LLM engineering.",
+      "oss": "Component library and component-choice eval set; examples for AI SDK docs.",
+      "tags": [
+        "AI SDK",
+        "streaming UI",
+        "tool calling",
+        "MCP"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "smart-account-dapp",
+      "title": "Smart-account dApp",
+      "level": 3,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "4",
+      "what": "A seedless, gasless dApp on testnet: passkey sign-in, ERC-4337 or EIP-7702 smart accounts, sponsored gas and scoped session keys, with fuzz- and invariant-tested contracts.",
+      "why": "Account abstraction and passkeys are the biggest Web3 UX shift of 2025–2026, and contract work is judged on testing and security.",
+      "oss": "Contracts, tests and a written security review; examples for Foundry or viem.",
+      "tags": [
+        "ERC-4337",
+        "EIP-7702",
+        "passkeys",
+        "Foundry"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "x402-agent-payments",
+      "title": "Pay-per-call APIs for agents (x402)",
+      "level": 2,
+      "roles": [
+        "AIE",
+        "FS"
+      ],
+      "weeks": "2–3",
+      "what": "A paid API that AI agents use through HTTP 402 and testnet stablecoin micropayments, with code-enforced spending limits and an MCP wrapper.",
+      "why": "Machine-to-machine payments are a fast-growing meeting point of AI agents and Web3, with real safety questions.",
+      "oss": "Budgeted agent-wallet policy module and MCP wrapper; examples for the x402 SDKs.",
+      "tags": [
+        "x402",
+        "stablecoins",
+        "agent wallets",
+        "MCP"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "onchain-analytics-pipeline",
+      "title": "On-chain analytics pipeline",
+      "level": 2,
+      "roles": [
+        "DS"
+      ],
+      "weeks": "3",
+      "what": "Index stablecoin transfers on L2s into dbt models and answer real questions about payment-like activity, cross-chain flows and anomalies, with stated limits.",
+      "why": "Public chains are a huge open financial dataset, and stablecoin payments are growing fast. Rigorous analysis beats hype metrics.",
+      "oss": "Models and a cleaned dataset on Hugging Face/Kaggle; labels for open label repositories.",
+      "tags": [
+        "dbt",
+        "DuckDB",
+        "stablecoins",
+        "anomaly detection"
       ]
     }
   ]
