@@ -1,6 +1,6 @@
 import data from "../data/catalog.json";
 
-export type Role = "DS" | "MLE" | "AIE";
+export type Role = "DS" | "MLE" | "AIE" | "FS";
 export interface Category { id: string; name: string; desc: string }
 export interface Topic {
   cat: string; slug: string; title: string; level: 2 | 3; roles: Role[]; weeks: string;
@@ -10,7 +10,7 @@ export interface Topic {
 export const categories = data.categories as Category[];
 export const topics = data.topics as Topic[];
 
-export const ROLE_NAMES: Record<Role, string> = { DS: "Data Scientist", MLE: "ML Engineer", AIE: "AI Engineer" };
+export const ROLE_NAMES: Record<Role, string> = { DS: "Data Scientist", MLE: "ML Engineer", AIE: "AI Engineer", FS: "Full-stack / Web Engineer" };
 export const levelName = (level: number) => (level === 3 ? "Advanced" : "Intermediate");
 
 export const topicsIn = (catId: string) => topics.filter((t) => t.cat === catId);

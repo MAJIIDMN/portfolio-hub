@@ -24,6 +24,8 @@
   --c-multimodal-voice: #c0267a;
   --c-data-science-ml: #2f7d32;
   --c-mlops: #52637a;
+  --c-ai-microservices: #a1452b;
+  --c-web: #0e7490;
 
   --display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
@@ -45,7 +47,7 @@
     --paper: #0c121b; --surface: #131b26; --sunk: #0a0f16; --ink: #e8edf3; --muted: #a3afbf; --faint: #8592a3;
     --line: #232e3d; --line-strong: #344256; --focus: #7aa7ff;
     --c-rag: #6f9bff; --c-agents: #3cc6b4; --c-evals-llmops: #f0a24a; --c-finetuning-slm: #a98bff;
-    --c-multimodal-voice: #f279b5; --c-data-science-ml: #6cc070; --c-mlops: #94a6bf;
+    --c-multimodal-voice: #f279b5; --c-data-science-ml: #6cc070; --c-mlops: #94a6bf; --c-ai-microservices: #f08a6c; --c-web: #4cc3dc;
     color-scheme: dark;
   }
 }
@@ -53,7 +55,7 @@
   --paper: #0c121b; --surface: #131b26; --sunk: #0a0f16; --ink: #e8edf3; --muted: #a3afbf; --faint: #8592a3;
   --line: #232e3d; --line-strong: #344256; --focus: #7aa7ff;
   --c-rag: #6f9bff; --c-agents: #3cc6b4; --c-evals-llmops: #f0a24a; --c-finetuning-slm: #a98bff;
-  --c-multimodal-voice: #f279b5; --c-data-science-ml: #6cc070; --c-mlops: #94a6bf;
+  --c-multimodal-voice: #f279b5; --c-data-science-ml: #6cc070; --c-mlops: #94a6bf; --c-ai-microservices: #f08a6c; --c-web: #4cc3dc;
   color-scheme: dark;
 }
 
@@ -64,6 +66,8 @@
 [data-c="multimodal-voice"] { --c: var(--c-multimodal-voice); }
 [data-c="data-science-ml"] { --c: var(--c-data-science-ml); }
 [data-c="mlops"] { --c: var(--c-mlops); }
+[data-c="ai-microservices"] { --c: var(--c-ai-microservices); }
+[data-c="web"] { --c: var(--c-web); }
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
