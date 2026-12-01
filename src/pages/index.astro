@@ -47,7 +47,7 @@ const coreCount = topics.filter((t) => t.core).length;
 
 <Base
   title="Portfolio Hub"
-  description="31 open-source-first portfolio project guides for Data Science and AI/ML Engineering. See how they connect and build a plan of the 5–7 you will ship."
+  description={`${topics.length} open-source-first portfolio project guides for Data Science and AI/ML Engineering. See how they connect and build a plan of the 5–7 you will ship.`}
   section="projects"
 >
   <main id="content" tabindex="-1">
@@ -156,7 +156,7 @@ const coreCount = topics.filter((t) => t.core).length;
       <div class="wrap">
         <div class="arch-bar">
           <h2 id="index-title">Archive</h2>
-          <p class="status" id="status" aria-live="polite"><span id="status-text">31 projects in 7 categories</span> <button type="button" class="reset" id="reset" hidden>Clear filters</button></p>
+          <p class="status" id="status" aria-live="polite"><span id="status-text">{topics.length} projects in {categories.length} categories</span> <button type="button" class="reset" id="reset" hidden>Clear filters</button></p>
           <div class="arch-controls">
             <div class="seg" role="group" aria-label="Group projects by">
               <button type="button" data-group-by="cat" aria-pressed="true">Category</button>

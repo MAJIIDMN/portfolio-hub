@@ -3,7 +3,7 @@ import "../styles/global.css";
 import PlanTray from "../components/PlanTray.astro";
 import SearchPalette from "../components/SearchPalette.astro";
 import { ClientRouter } from "astro:transitions";
-import { categories } from "../lib/catalog";
+import { categories, topics } from "../lib/catalog";
 
 interface Props {
   title: string;
@@ -76,7 +76,7 @@ const mark = categories.map((c, i) => {
 
     <footer class="sitefoot">
       <div class="wrap">
-        <p>31 open-source-first project guides for Data Science and AI/ML Engineering.</p>
+        <p>{topics.length} open-source-first project guides for Data Science and AI/ML Engineering.</p>
         <p>Press <kbd>/</kbd> to search.</p>
       </div>
     </footer>
