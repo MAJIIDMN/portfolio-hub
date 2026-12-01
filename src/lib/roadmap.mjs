@@ -95,8 +95,13 @@ export function parseRoadmap(markdown, slugList) {
     intro: tok(firstParagraph(s._intro)),
     slots: tableRows(s[key("Core combination")]).map(([slot, primary, alternative]) => ({ slot, primary: tok(primary), alternative: tok(alternative) })),
     tip: tok((s[key("Core combination")] ?? "").match(/^> (.*)$/m)?.[1]?.replace(/^Tip:\s*/, "") ?? ""),
-    mlopsIntro: tok(firstParagraph(s[key("Alternative track")])),
-    mlopsSlots: tableRows(s[key("Alternative track")]).map(([slot, pick]) => ({ slot, pick: tok(pick) })),
+    tracks: Object.keys(s)
+      .filter((k) => k.startsWith("Alternative track"))
+      .map((k) => ({
+        title: k.replace(/^Alternative track:\s*/, ""),
+        intro: tok(firstParagraph(s[k])),
+        slots: tableRows(s[k]).map(([slot, pick]) => ({ slot, pick: tok(pick) })),
+      })),
     openSource,
     months,
     rhythm: labelledList(s[key("Weekly rhythm")]).map((r) => ({ label: r.label, text: tok(r.text) })),

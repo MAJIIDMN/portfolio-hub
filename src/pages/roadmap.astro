@@ -76,18 +76,22 @@ const titleOf = (slug: string) => topics.find((t) => t.slug === slug)!.title;
       </div>
       <button type="button" class="btn primary" data-roadmap-picks>Add the primary picks to my plan</button>
 
-      <div class="block-head sub">
-        <h3>Aiming for ML platform roles instead</h3>
-        <p><Tokens tokens={r.mlopsIntro} /></p>
-      </div>
-      <div class="table two">
-        {r.mlopsSlots.map((s) => (
-          <div class="trow">
-            <span class="slot">{s.slot}</span>
-            <span><Tokens tokens={s.pick} /></span>
+      {r.tracks.map((tr) => (
+        <>
+          <div class="block-head sub">
+            <h3>Alternative track: {tr.title}</h3>
+            <p><Tokens tokens={tr.intro} /></p>
           </div>
-        ))}
-      </div>
+          <div class="table two">
+            {tr.slots.map((s) => (
+              <div class="trow">
+                <span class="slot">{s.slot}</span>
+                <span><Tokens tokens={s.pick} /></span>
+              </div>
+            ))}
+          </div>
+        </>
+      ))}
     </section>
 
     <section class="wrap block" aria-labelledby="week-h">
