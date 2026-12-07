@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A browsable website for 31 open-source-first Data Science and AI/ML portfolio project guides.",
+  "description": "A browsable website for 56 open-source-first Data Science, AI/ML and Web portfolio project guides.",
   "license": "MIT",
   "scripts": {
     "sync": "node scripts/sync-content.mjs",

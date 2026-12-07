@@ -1,6 +1,6 @@
 # Portfolio Hub
 
-A static website for browsing 31 open-source-first portfolio project guides for Data Science and AI/ML Engineering. Each project has a build guide and a draft README for its public repo. The site also covers the 6-month roadmap and the shared templates.
+A static website for browsing 56 open-source-first portfolio project guides for Data Science, AI/ML and Web Engineering. Each project has a build guide and a draft README for its public repo. The site also covers the 6-month roadmap and the shared templates.
 
 Built with [Astro](https://astro.build) and deployed on Vercel.
 
@@ -8,7 +8,7 @@ Built with [Astro](https://astro.build) and deployed on Vercel.
 
 | Route | Content | Source |
 |---|---|---|
-| `/` | All 31 projects, filterable by text, level, target role and roadmap core picks | `src/data/catalog.json` |
+| `/` | All 56 projects, filterable by text, level, target role and roadmap core picks | `src/data/catalog.json` |
 | `/projects/<category>/<slug>/` | The project's build guide | `content/<category>/<slug>/GUIDELINE.md` |
 | `/projects/<category>/<slug>/readme/` | The project's draft README | `content/<category>/<slug>/README.md` |
 | `/roadmap/` | 6-month build plan | `content/ROADMAP.md` |
