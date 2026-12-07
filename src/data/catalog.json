@@ -43,7 +43,7 @@
     {
       "id": "web",
       "name": "Web engineering & Web3",
-      "desc": "From monolith to microservices, server-first rendering and local-first apps to AI-native interfaces, smart accounts and agent payments on-chain."
+      "desc": "From monolith to microservices, server-first rendering, local-first apps, WebMCP and in-browser AI to smart accounts, agent payments and identity, tokenized assets and zkML on-chain."
     }
   ],
   "topics": [
@@ -993,6 +993,144 @@
         "DuckDB",
         "stablecoins",
         "anomaly detection"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "webmcp-agent-ready-app",
+      "title": "Agent-ready web app (WebMCP)",
+      "level": 2,
+      "roles": [
+        "FS",
+        "AIE"
+      ],
+      "weeks": "2–3",
+      "what": "A web app that exposes its flows to browser agents as typed WebMCP tools, with user confirmation for consequential actions, compared with a screenshot-driven agent on the same tasks.",
+      "why": "The agentic web led W3C TPAC 2026; WebMCP is in origin trials in Chrome and Edge and already ships on Shopify storefronts.",
+      "oss": "A reusable agent-readiness task suite and harness; tool-definition helpers for your framework.",
+      "tags": [
+        "WebMCP",
+        "browser agents",
+        "consent UX",
+        "Playwright"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "hybrid-browser-ai-runtime",
+      "title": "Hybrid in-browser AI runtime",
+      "level": 2,
+      "roles": [
+        "FS",
+        "AIE"
+      ],
+      "weeks": "2–3",
+      "what": "An AI feature that runs on the device first (Chrome built-in model, then a WebGPU model in a worker) and falls back to a server only when needed, measured for quality, latency, memory and cost.",
+      "why": "WebGPU reaches most users and Chrome's Prompt API is stable in 2026, making private, offline, zero-inference-cost features realistic.",
+      "oss": "The runtime router as an npm package; a device-matrix benchmark others can extend.",
+      "tags": [
+        "WebGPU",
+        "Prompt API",
+        "WebLLM",
+        "Transformers.js"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "wasm-component-plugins",
+      "title": "Sandboxed WebAssembly plugins",
+      "level": 3,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "3–4",
+      "what": "A plugin system where untrusted code in any language runs as a WebAssembly component on the server (Wasmtime) and in the browser (jco), with CPU, memory and capability limits, benchmarked against containers.",
+      "why": "WASI 0.3 brought async to the Component Model, and safe user extensibility is a common, hard product need.",
+      "oss": "Reusable host library and hostile-plugin test suite; examples for wit-bindgen or jco.",
+      "tags": [
+        "WASI 0.3",
+        "Component Model",
+        "Wasmtime",
+        "sandboxing"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "agent-identity-reputation",
+      "title": "Agent identity & reputation (ERC-8004)",
+      "level": 3,
+      "roles": [
+        "AIE",
+        "FS"
+      ],
+      "weeks": "3–4",
+      "what": "A testnet agent marketplace where service agents hold ERC-8004 identities, reviews require a real x402 payment, and buyer agents choose by reputation, attacked with sybils and fake reviews.",
+      "why": "ERC-8004 went live on mainnet in January 2026 and agent payments grew to over 100M transactions; trust between agents is the missing layer.",
+      "oss": "Market simulator and attack scenarios; tests and examples for ERC-8004 implementations.",
+      "tags": [
+        "ERC-8004",
+        "x402",
+        "reputation",
+        "sybil resistance"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "rwa-tokenized-fund-vault",
+      "title": "Tokenized RWA fund vault",
+      "level": 3,
+      "roles": [
+        "FS"
+      ],
+      "weeks": "4",
+      "what": "A testnet tokenized fund: allow-listed investors deposit a stablecoin for shares priced by a NAV oracle, with restricted transfers, a redemption queue and invariant-tested contracts.",
+      "why": "Tokenized real-world assets grew about 64% in 2026, led by Treasuries, and institutions hire for permissioned tokens, oracles and audits.",
+      "oss": "Contracts, invariant suite and a self-audit report as a teaching reference.",
+      "tags": [
+        "ERC-4626",
+        "ERC-3643",
+        "oracles",
+        "Foundry"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "zkml-verifiable-inference",
+      "title": "Verifiable ML inference (zkML)",
+      "level": 3,
+      "roles": [
+        "MLE",
+        "AIE"
+      ],
+      "weeks": "3–4",
+      "what": "Zero-knowledge proofs that a specific model produced a specific output, with private inputs and on-chain verification, plus a cost study across model sizes.",
+      "why": "zkML matured fast in 2026 and pairs with x402 and ERC-8004 as the base of accountable on-chain AI; careful cost data is rare.",
+      "oss": "Benchmark harness and size-sweep data; examples or fixes for the zkML toolkit.",
+      "tags": [
+        "zkML",
+        "EZKL",
+        "ONNX",
+        "verifier contracts"
+      ]
+    },
+    {
+      "cat": "web",
+      "slug": "prediction-market-calibration",
+      "title": "Prediction markets vs LLM forecasters",
+      "level": 2,
+      "roles": [
+        "DS",
+        "AIE"
+      ],
+      "weeks": "3",
+      "what": "A dataset of resolved prediction markets, their calibration at fixed horizons, and a comparison with leakage-controlled LLM forecasters and an ensemble.",
+      "why": "Prediction markets passed $100B in monthly volume in 2026, and whether LLMs can forecast is an open question that leakage usually spoils.",
+      "oss": "Cleaned dataset on Hugging Face with a card; leakage-safe scoring code.",
+      "tags": [
+        "calibration",
+        "Brier score",
+        "Polymarket",
+        "forecasting"
       ]
     }
   ]

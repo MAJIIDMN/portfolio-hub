@@ -1,6 +1,6 @@
 # Portfolio Hub: Data Science & AI/ML Engineering
 
-An index of 49 portfolio project ideas, with a guide for each one. The goal is **open-source-first, globally relevant work**: public datasets, permissive licenses, packages and models other people can install, and contributions back to the ecosystem.
+An index of 56 portfolio project ideas, with a guide for each one. The goal is **open-source-first, globally relevant work**: public datasets, permissive licenses, packages and models other people can install, and contributions back to the ecosystem.
 
 Every project folder contains:
 
@@ -100,6 +100,13 @@ Shared templates live in [`_templates/`](./_templates). The suggested build orde
 | [smart-account-dapp](./web/smart-account-dapp) | ⭐⭐⭐ | FS | Seedless, gasless dApp: passkeys, ERC-4337/EIP-7702, session keys |
 | [x402-agent-payments](./web/x402-agent-payments) | ⭐⭐ | AIE/FS | Pay-per-call APIs for AI agents over HTTP 402 with spending limits |
 | [onchain-analytics-pipeline](./web/onchain-analytics-pipeline) | ⭐⭐ | DS | Stablecoin and payment flows on L2s, modelled with dbt + DuckDB |
+| [webmcp-agent-ready-app](./web/webmcp-agent-ready-app) | ⭐⭐ | FS/AIE | Expose app flows to browser agents as WebMCP tools, vs a screenshot agent |
+| [hybrid-browser-ai-runtime](./web/hybrid-browser-ai-runtime) | ⭐⭐ | FS/AIE | Built-in model → WebGPU → server fallback for AI features in the browser |
+| [wasm-component-plugins](./web/wasm-component-plugins) | ⭐⭐⭐ | FS | Sandboxed multi-language plugins as WebAssembly components (WASI 0.3) |
+| [agent-identity-reputation](./web/agent-identity-reputation) | ⭐⭐⭐ | AIE/FS | ERC-8004 agent identities + receipt-gated reviews, attacked with sybils |
+| [rwa-tokenized-fund-vault](./web/rwa-tokenized-fund-vault) | ⭐⭐⭐ | FS | Permissioned tokenized-fund vault: NAV oracle, redemptions, invariants |
+| [zkml-verifiable-inference](./web/zkml-verifiable-inference) | ⭐⭐⭐ | MLE/AIE | ZK proofs of ML inference verified on-chain, with a cost-vs-size study |
+| [prediction-market-calibration](./web/prediction-market-calibration) | ⭐⭐ | DS/AIE | Calibration of prediction markets vs leakage-controlled LLM forecasters |
 
 ## Principles for every project
 

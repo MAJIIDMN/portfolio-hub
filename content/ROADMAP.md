@@ -1,6 +1,6 @@
 # Roadmap (~6 months)
 
-You do not need all 49 projects. Aim for **5–7 strong ones** that complement each other. Treat the rest as an idea bank or mini-projects.
+You do not need all 56 projects. Aim for **5–7 strong ones** that complement each other. Treat the rest as an idea bank or mini-projects.
 
 ## Core combination
 
@@ -56,9 +56,12 @@ If you are aiming for full-stack roles, or want to show web engineering next to 
 |---|---|
 | Architecture | `web/modular-monolith-to-microservices` (the system-design story, with numbers) |
 | Frontend & performance | `web/server-first-rendering-benchmark` or `web/local-first-collab-app` |
-| AI-native web | `web/generative-ui-web-app` |
+| AI-native web | `web/generative-ui-web-app` or `web/webmcp-agent-ready-app` (the same app, made usable by agents) |
+| Platform depth | `web/hybrid-browser-ai-runtime` or `web/wasm-component-plugins` |
 | Web3 | `web/smart-account-dapp` + `web/x402-agent-payments` (agents paying per call with scoped wallets) |
-| Bonus (DS) | `web/onchain-analytics-pipeline` |
+| Web3 trust layer | `web/agent-identity-reputation` (reputation for the x402 agents) + `web/zkml-verifiable-inference` as its validator |
+| Web3 finance | `web/rwa-tokenized-fund-vault` |
+| Bonus (DS) | `web/onchain-analytics-pipeline` or `web/prediction-market-calibration` |
 
 ## Open-source track (runs alongside everything)
 
