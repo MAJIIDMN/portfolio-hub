@@ -2,6 +2,8 @@
 
 > Fraud detection with temporal validation, the right metrics for imbalanced data, thresholds that minimize business cost, and SHAP for investigators.
 
+> **Built:** [fraud-anomaly-detection](https://github.com/MAJIIDMN/fraud-anomaly-detection) on the ULB credit-card data (284,807 transactions) with a temporal split: gradient boosting reaches PR-AUC 0.775, cost-based thresholds lower the total cost, and unsupervised detectors reach only 0.03. It runs on [tabkit](https://github.com/MAJIIDMN/tabkit).
+
 ## Results (temporal test set)
 | Model | PR-AUC | Recall @ 1% FPR | Precision@N | Total cost |
 |---|---|---|---|---|

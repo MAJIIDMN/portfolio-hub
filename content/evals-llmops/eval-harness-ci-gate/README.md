@@ -2,6 +2,8 @@
 
 > Every PR that changes a prompt, model or retrieval step is evaluated automatically, and fails if quality drops significantly.
 
+> **Built:** [eval-harness-ci-gate](https://github.com/MAJIIDMN/eval-harness-ci-gate) gates every PR on a 102-question RAG eval with paired statistics and posts the comparison as a PR comment; it caught 9 of 9 seeded regressions and raised 0 false alarms on 2 neutral branches. It runs on [evalkit](https://github.com/MAJIIDMN/evalkit) and [ragkit](https://github.com/MAJIIDMN/ragkit).
+
 ![pr-comment](docs/images/pr_comment.png)
 
 ## Features
