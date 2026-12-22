@@ -2,6 +2,8 @@
 
 > Estimate the causal effect of a campaign, use uplift modeling to target customers who are actually influenced, and simulate ROI.
 
+> **Built:** [causal-inference-uplift](https://github.com/MAJIIDMN/causal-inference-uplift) analyses the 64,000-customer Hillstrom email test; the answer is that sending the men's email to everyone earns $128 per 1,000 customers and per-customer targeting does not beat it. A simulated campaign with a known 4.5-point effect shows naive comparison off by 5.4 points and doubly robust by 0.2. It runs on [causalkit](https://github.com/MAJIIDMN/causalkit).
+
 📄 [Executive memo](docs/EXECUTIVE_MEMO.md)
 
 ## A/B results

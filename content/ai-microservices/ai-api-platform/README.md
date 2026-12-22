@@ -2,6 +2,8 @@
 
 > The product layer around a model: API keys and tenants, distributed rate limits and quotas, async jobs with signed webhooks, and exact usage metering, built as microservices behind a gateway.
 
+> **Built:** [ai-api-platform](https://github.com/MAJIIDMN/ai-api-platform) runs five services behind a gateway with scrypt-hashed keys, shared limits (a burst of 300 calls at 120/min let 122 to 124 through), durable jobs with signed webhooks (60 of 60 delivered with retries) and metering that matches the quota token for token. It uses a fake model on SQLite and runs on [gatewaykit](https://github.com/MAJIIDMN/gatewaykit).
+
 ## Results
 | Check | Result |
 |---|---|
