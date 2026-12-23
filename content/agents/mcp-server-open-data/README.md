@@ -2,6 +2,8 @@
 
 > Give Claude, Cursor or any agent direct access to open data: search indicators, fetch data by country, and compare across regions.
 
+> **Built:** [mcp-open-data](https://github.com/MAJIIDMN/mcp-open-data) wraps World Bank and Eurostat in seven typed, read-only tools; nemotron-3-ultra solved 12 of 12 eval tasks with it, and an optional paid mode charges $0.001 of testnet USDC per data call over x402. It runs on [mcpkit](https://github.com/MAJIIDMN/mcpkit).
+
 ## Install
 ```bash
 uvx mcp-open-data

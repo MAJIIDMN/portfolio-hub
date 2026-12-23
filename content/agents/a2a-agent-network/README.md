@@ -2,6 +2,8 @@
 
 > Independent agents built with different frameworks discover and delegate to each other over the Agent2Agent (A2A) protocol, measured against an in-process baseline.
 
+> **Built:** [a2a-protocol](https://github.com/MAJIIDMN/a2a-protocol) extends A2A v1.0 on the official a2a-sdk with a hub, sessions and an MCP bridge so coding agents without a public URL can delegate to each other; it passes 133 of the A2A TCK MUST checks and ships on PyPI as `a2a-hub-protocol`.
+
 ![trace](docs/images/trace.gif)
 
 ## Agents
